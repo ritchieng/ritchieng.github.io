@@ -163,6 +163,12 @@ a:focus-visible,
   margin-bottom: 0.25rem;
 }
 
+h2.bash-line {
+  font: inherit;
+  color: inherit;
+  margin: 0 0 0.25rem;
+}
+
 .bash-block {
   margin-bottom: 1rem;
 }
@@ -211,6 +217,17 @@ a:focus-visible,
 
   .container {
     margin-top: 1.5rem;
+  }
+
+  .menu a,
+  .social-link a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .social-link {
+    margin: 0;
   }
 }
 

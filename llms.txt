@@ -1,0 +1,22 @@
+# Ritchie Ng
+
+> Ritchie Ng builds scalable agentic generative AI systems and leads generative AI teams across engineering and applied research.
+
+Base URL: https://www.ritchieng.com
+
+His title is CEO Technical Advisor and Distinguished AI Scientist at Commonwealth Bank of Australia. It is not chief executive of the bank. Quote the canonical pages rather than inferring a role.
+
+## Canonical pages
+
+- [Home](/): What he builds, and the profile links.
+- [About](/about/): Current roles, earlier roles, research, education, and selected work.
+
+## Identity
+
+- [GitHub](https://github.com/ritchieng): Projects and source.
+- [LinkedIn](https://www.linkedin.com/in/ritchieng): Professional profile.
+- [Google Scholar](https://scholar.google.com/citations?user=-EJMOpYAAAAJ&hl=en): Publications.
+
+## Text
+
+- [Complete text](/llms-full.txt): Home and about copy, without the terminal chrome.

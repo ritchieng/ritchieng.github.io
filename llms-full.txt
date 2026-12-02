@@ -1,0 +1,31 @@
+# Ritchie Ng
+
+https://www.ritchieng.com/
+
+I'm Ritchie Ng
+
+I specialize in
+
+>>> building scalable agentic generative AI systems engaging with millions of users and trillions of transaction value
+
+>>> leading generative AI teams globally across engineering and applied research
+
+# About
+
+https://www.ritchieng.com/about/
+
+About Ritchie Ng
+
+Ritchie Ng serves as CEO Technical Advisor and Distinguished AI Scientist at Commonwealth Bank of Australia (CBA), Australia's largest bank. He is also co-founder of Gloqo AI, an NVIDIA Inception Partner comprising a collective of former NVIDIA deep learning engineers.
+
+He serves as a member on Singtel Group's Technology Advisory Committee (TAC) and as an AI advisor to a multi-billion-dollar family office in Singapore.
+
+Previously, Ritchie was Head of Data & AI at Eastspring Investments, the USD 250 billion asset-management arm of Prudential. He was also a pioneering instructor at NVIDIA's Deep Learning Institute and founded one of Asia's earliest AI-driven systematic hedge funds focused on mid-frequency trading; the fund was later acquired.
+
+In parallel, he is a Visiting Research Scholar at the National University of Singapore's NExT++ lab.
+
+He holds a postgraduate degree from Imperial College London and an undergraduate degree from the National University of Singapore (NUS).
+
+Created "The Incredible PyTorch", one of the world's first and largest PyTorch resource repositories, alongside open-source guides under "Deep Learning Wizard".
+
+Collaborated with Facebook and Google to deliver a deep learning course for the African Institute for Mathematical Sciences (AIMS) African Master's in Machine Intelligence (AMMI) in Kigali, Rwanda.

@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import html
+import json
+import re
 import subprocess
 import unittest
 import xml.etree.ElementTree as ET
@@ -58,8 +60,8 @@ ABOUT_FACTS = (
     "co-founder of Gloqo AI",
     "NVIDIA Inception Partner",
     "former NVIDIA deep learning engineers",
-    "Singtel Group's Technology Advisory Committee (TAC)",
-    "senior AI advisor to a multi-billion-dollar family office in Singapore",
+    "a member on Singtel Group's Technology Advisory Committee (TAC)",
+    "an AI advisor to a multi-billion-dollar family office in Singapore",
     "Visiting Research Scholar at the National University of Singapore's NExT++ lab",
     "Head of Data & AI at Eastspring Investments",
     "USD 250 billion",
@@ -214,7 +216,14 @@ class SiteContractTest(unittest.TestCase):
             self.assertIn('<html lang="en">', text, path)
             self.assertEqual(doc.errors, [], path)
             self.assertEqual(len(doc.ids), len(set(doc.ids)), path)
-            self.assertNotIn("<script", text.lower(), path)
+            scripts = re.findall(r"<script\b([^>]*)>", text, flags=re.I)
+            for attrs in scripts:
+                self.assertIn('type="application/ld+json"', attrs, path)
+                self.assertNotIn("src=", attrs.lower(), path)
+            if path.name == "404.html":
+                self.assertEqual(scripts, [], path)
+            else:
+                self.assertEqual(len(scripts), 1, path)
             self.assertNotIn("<base", text.lower(), path)
             self.assertLess(text.find("charset"), 512, path)
 
@@ -270,7 +279,7 @@ class SiteContractTest(unittest.TestCase):
         for item in external:
             self.assertEqual(item.get("target"), "_blank", item["href"])
             rel = set(item.get("rel", "").split())
-            self.assertTrue({"noopener", "noreferrer"} <= rel, item["href"])
+            self.assertTrue({"noopener", "noreferrer", "me"} <= rel, item["href"])
 
     def test_local_assets_and_fragments_resolve(self):
         for path, doc in self.docs.items():
@@ -331,7 +340,17 @@ class SiteContractTest(unittest.TestCase):
                 self.assertEqual(doc.meta(name="robots"), "noindex")
                 self.assertNotIn('rel="canonical"', text)
             else:
-                self.assertIsNone(doc.meta(name="robots"))
+                self.assertEqual(
+                    doc.meta(name="robots"),
+                    "index, follow, max-snippet:-1, max-image-preview:large",
+                )
+                self.assertEqual(doc.meta(name="tdm-reservation"), "0")
+                self.assertEqual(doc.meta(name="twitter:title"), title)
+                self.assertEqual(doc.meta(name="twitter:description"), description)
+                self.assertEqual(doc.meta(prop="og:site_name"), "Ritchie Ng")
+                self.assertEqual(doc.meta(prop="og:locale"), "en_US")
+                described = next(item for item in doc.links if item.get("rel") == "describedby")
+                self.assertEqual(described["href"], "/llms.txt")
                 self.assertEqual(doc.meta(name="description"), description)
                 self.assertLessEqual(len(description), 160)
                 self.assertGreaterEqual(len(description), 50)
@@ -347,6 +366,8 @@ class SiteContractTest(unittest.TestCase):
         self.assertIn("font-display: swap", css)
         self.assertIn("prefers-reduced-motion", css)
         self.assertIn(":focus-visible", css)
+        mobile = css.split("@media (max-width: 600px)", 1)[1].split("@media", 1)[0]
+        self.assertIn("min-height: 44px", mobile)
         self.assertIn("color-scheme: dark", css)
         self.assertIn("Fira Code", css)
         data = FONT.read_bytes()
@@ -376,6 +397,19 @@ class SiteContractTest(unittest.TestCase):
         self.assertEqual((ROOT / "CNAME").read_text(encoding="utf-8").strip(), "www.ritchieng.com")
         robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
         self.assertIn(f"Sitemap: {ORIGIN}/sitemap.xml", robots)
+        self.assertIn(f"{ORIGIN}/llms.txt", robots)
+        for agent in (
+            "GPTBot",
+            "OAI-SearchBot",
+            "ChatGPT-User",
+            "ClaudeBot",
+            "Claude-SearchBot",
+            "Claude-User",
+            "PerplexityBot",
+            "Google-Extended",
+            "Applebot-Extended",
+        ):
+            self.assertIn(f"User-agent: {agent}\nAllow: /", robots)
         root = ET.parse(ROOT / "sitemap.xml").getroot()
         locs = {node.text for node in root.findall("sm:url/sm:loc", SITEMAP_NS)}
         self.assertEqual(locs, {f"{ORIGIN}/", f"{ORIGIN}/about/"})
@@ -405,6 +439,8 @@ class SiteContractTest(unittest.TestCase):
             "favicon.svg",
             "robots.txt",
             "sitemap.xml",
+            "llms.txt",
+            "llms-full.txt",
             "CNAME",
             "about/index.html",
             "css/styles.css",
@@ -419,6 +455,100 @@ class SiteContractTest(unittest.TestCase):
         self.assertEqual(found, expected)
         self.assertFalse((site / "test.sh").exists())
         self.assertFalse((site / "tests").exists())
+
+    def test_agent_record_matches_visible_copy(self):
+        home_blocks = visible_blocks(ROOT / "index.html")
+        about_blocks = visible_blocks(ROOT / "about" / "index.html")
+        full = (ROOT / "llms-full.txt").read_text(encoding="utf-8")
+        for block in home_blocks + about_blocks:
+            self.assertIn(block, full)
+        index = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        self.assertTrue(index.startswith("# Ritchie Ng\n"))
+        self.assertIn("\n> ", index)
+        self.assertIn("Base URL: https://www.ritchieng.com\n", index)
+        self.assertIn("](/):", index)
+        self.assertIn("](/about/):", index)
+        self.assertIn("](/llms-full.txt):", index)
+        self.assertIn("CEO Technical Advisor", index)
+        self.assertNotIn("Chief Executive Officer", index)
+
+        home_person = person_node(ROOT / "index.html")
+        about_person = person_node(ROOT / "about" / "index.html")
+        self.assertEqual(home_person, about_person)
+        self.assertEqual(home_person["@id"], f"{ORIGIN}/#ritchie")
+        self.assertEqual(home_person["name"], "Ritchie Ng")
+        self.assertEqual(
+            home_person["jobTitle"],
+            [
+                "CEO Technical Advisor and Distinguished AI Scientist",
+                "Co-founder",
+            ],
+        )
+        self.assertNotIn("CEO", home_person["jobTitle"])
+        self.assertNotIn("Chief Executive Officer", json.dumps(home_person))
+        same_as = set(home_person["sameAs"])
+        socials = {
+            item["href"]
+            for item in self.docs[ROOT / "index.html"].anchors
+            if item["href"].startswith("http")
+        }
+        self.assertEqual(same_as, socials)
+        for block in about_blocks:
+            if block == "About Ritchie Ng":
+                continue
+            self.assertIn(block, home_person["description"])
+
+        about_html = (ROOT / "about" / "index.html").read_text(encoding="utf-8")
+        headings = [
+            " ".join(re.sub(r"<[^>]+>", "", html.unescape(raw)).split())
+            for raw in re.findall(r"<h2\b[^>]*>(.*?)</h2>", about_html, flags=re.S)
+        ]
+        self.assertEqual(len(headings), 4)
+        for name in ("bat industry.md", "bat academia.md", "bat education.md", "bat fun_facts.md"):
+            self.assertTrue(any(name in heading for heading in headings), name)
+        self.assertEqual((ROOT / "index.html").read_text(encoding="utf-8").count("<h2"), 0)
+
+
+def visible_blocks(path: Path) -> list[str]:
+    class Grab(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.depth = 0
+            self.buf = []
+            self.out = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag in {"p", "h1"} and self.depth == 0:
+                self.depth = 1
+                self.buf = []
+            elif self.depth:
+                self.depth += 1
+
+        def handle_endtag(self, tag):
+            if not self.depth:
+                return
+            self.depth -= 1
+            if self.depth == 0:
+                text = " ".join("".join(self.buf).split())
+                if text:
+                    self.out.append(text)
+
+        def handle_data(self, data):
+            if self.depth:
+                self.buf.append(data)
+
+    grab = Grab()
+    grab.feed(path.read_text(encoding="utf-8"))
+    grab.close()
+    return grab.out
+
+
+def person_node(path: Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    blocks = re.findall(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', text, flags=re.S)
+    data = json.loads(blocks[0])
+    people = [node for node in data["@graph"] if node["@type"] == "Person"]
+    return people[0]
 
 
 if __name__ == "__main__":
