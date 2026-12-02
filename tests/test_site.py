@@ -232,6 +232,7 @@ class SiteContractTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertEqual(text.count("<main"), 1, path)
             self.assertEqual(text.count('id="main"'), 1, path)
+            self.assertIn('<main id="main" tabindex="-1">', text, path)
             self.assertEqual(len(doc.h1), 1, path)
             self.assertIn('href="#main"', text, path)
             self.assertEqual(doc.nav_hrefs, ["/", "/about/"], path)
@@ -280,6 +281,25 @@ class SiteContractTest(unittest.TestCase):
             self.assertEqual(item.get("target"), "_blank", item["href"])
             rel = set(item.get("rel", "").split())
             self.assertTrue({"noopener", "noreferrer", "me"} <= rel, item["href"])
+        home_text = (ROOT / "index.html").read_text(encoding="utf-8")
+        svgs = re.findall(r"<svg\b[^>]*>", home_text)
+        self.assertEqual(len(svgs), 3)
+        for svg in svgs:
+            self.assertIn('width="16"', svg)
+            self.assertIn('height="16"', svg)
+            self.assertIn('viewBox="0 0 24 24"', svg)
+        css = (ROOT / "css" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn(
+            ".social-link svg {\n"
+            "  display: block;\n"
+            "  width: 1em;\n"
+            "  height: 1em;\n"
+            "  max-width: 1em;\n"
+            "  max-height: 1em;\n"
+            "  flex: 0 0 1em;\n"
+            "}",
+            css,
+        )
 
     def test_local_assets_and_fragments_resolve(self):
         for path, doc in self.docs.items():
@@ -366,7 +386,14 @@ class SiteContractTest(unittest.TestCase):
         self.assertIn("font-display: swap", css)
         self.assertIn("prefers-reduced-motion", css)
         self.assertIn(":focus-visible", css)
+        self.assertIn(".skip-link {\n  position: absolute;\n  width: 1px;", css)
+        self.assertIn(".skip-link:focus {\n  clip-path: none;", css)
+        self.assertNotIn("translateY(-200%)", css)
+        self.assertIn("main:focus {\n  outline: none;", css)
+        self.assertIn(".bash-line {\n  margin-bottom: 0.25rem;\n}", css)
+        self.assertNotIn(".bash-line {\n  display: flex;", css)
         mobile = css.split("@media (max-width: 600px)", 1)[1].split("@media", 1)[0]
+        self.assertIn("body:has(.skip-link:focus) .container", mobile)
         self.assertIn("min-height: 44px", mobile)
         self.assertIn("color-scheme: dark", css)
         self.assertIn("Fira Code", css)
