@@ -1,63 +1,165 @@
-/* Font will be preloaded in HTML head for better performance */
+/* Fira Code, (c) The Fira Code Project Authors. SIL OFL 1.1. See fonts/OFL.txt. */
+
+@font-face {
+  font-family: "Fira Code";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/fira-code-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #101216;
+  --fg: #00ff88;
+  --text: #efefef;
+  --prompt: #00ccff;
+  --command: #f1c40f;
+  --link: #cccccc;
+  --muted: #989898;
+  --danger: #ff5577;
+}
+
+* {
+  box-sizing: border-box;
+}
 
 body {
-  font-family: 'Fira Code', monospace;
-  background-color: #101216;
-  color: #00ff88;
-  padding: 2rem;
+  margin: 0;
+  font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 400;
+  background-color: var(--bg);
+  color: var(--fg);
+  line-height: 1.5;
+  padding:
+    max(2rem, env(safe-area-inset-top))
+    max(2rem, env(safe-area-inset-right))
+    max(2rem, env(safe-area-inset-bottom))
+    max(2rem, env(safe-area-inset-left));
   display: flex;
   justify-content: center;
-  line-height: 1.4;
 }
 
 .container {
   width: 100%;
-  max-width: 700px;
+  max-width: 42rem;
   margin-top: 4rem;
 }
 
-.prompt { color: #00ccff; }
-.command { color: #f1c40f; }
+.prompt { color: var(--prompt); }
+.command { color: var(--command); }
 
 .cursor {
-  color: #efefef;
+  color: var(--text);
   animation: blink 1s step-start infinite;
 }
 
 .output-text {
-  color: #efefef;
+  color: var(--text);
   margin-top: 0.25rem;
   margin-bottom: 1rem;
-  padding-left: 0;
+  overflow-wrap: break-word;
+}
+
+.output-text p,
+.output-text h1 {
+  font: inherit;
+  margin: 0.25rem 0;
+}
+
+.output-text.prose {
+  line-height: 1.65;
+}
+
+.output-text.prose p {
+  margin: 0;
+}
+
+.output-text.prose p + p {
+  margin-top: 0.95rem;
+}
+
+.output-text.prose hr {
+  width: 3.5rem;
+  border: 0;
+  border-top: 1px solid #3a3f4a;
+  margin: 1.15rem 0;
+}
+
+.output-text h1 {
+  margin-bottom: 1rem;
+}
+
+strong {
+  font-weight: 600;
 }
 
 a {
-  color: #cccccc;
+  color: var(--link);
   text-decoration: none;
 }
 
-a:hover { color: #f1c40f; }
-
-@keyframes blink { 50% { opacity: 0; } }
-
-.menu {
-  font-family: inherit;
+a:hover {
+  color: var(--command);
 }
 
-.menu .prompt, .menu .command {
-  display: inline;
+a[aria-current="page"] {
+  color: var(--command);
+}
+
+a:focus-visible,
+.skip-link:focus {
+  outline: 2px solid var(--command);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  transform: translateY(-200%);
+  background: var(--command);
+  color: var(--bg);
+  padding: 0.35rem 0.6rem;
+  z-index: 1;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+::selection {
+  background: var(--command);
+  color: var(--bg);
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
 }
 
 .menu .output-text {
-  display: block;
-  color: #ff5577;
-  margin-top: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
 }
 
 .bash-line {
   display: flex;
-  align-items: flex-start;
-  font-family: inherit;
+  flex-wrap: wrap;
+  align-items: baseline;
   margin-bottom: 0.25rem;
 }
 
@@ -66,47 +168,54 @@ a:hover { color: #f1c40f; }
 }
 
 .section-header {
-  color: #efefef;
+  color: var(--text);
 }
 
 .status-current {
-  color: #00ff88c8;
-  font-weight: normal;
+  color: var(--fg);
 }
 
 .status-past {
-  color: #989898;
-  font-weight: normal;
+  color: var(--muted);
 }
 
-/* Responsive adjustments for mobile screens */
+.error {
+  color: var(--danger);
+}
+
+.social-link {
+  margin: 0.2rem 0;
+}
+
+.social-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.social-link svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
 @media (max-width: 600px) {
-    body {
-      padding: 1rem;
-      font-size: 0.85rem;
-    }
-  
-    .container {
-      margin-top: 1.5rem;
-      width: 100%;
-    }
-  
-    .bash-line {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      white-space: nowrap;
-      font-size: 0.75rem;
-      margin-bottom: 0.5rem;
-    }
-  
-    .bash-output, .output-text {
-      font-size: 0.75rem;
-      white-space: normal;
-      margin-bottom: 1rem;
-    }
-  
-    .menu .bash-line, .menu .output-text {
-      font-size: 0.75rem;
-    }
+  body {
+    padding:
+      max(1rem, env(safe-area-inset-top))
+      max(1rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    font-size: 0.9375rem;
   }
-  
+
+  .container {
+    margin-top: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+  }
+}

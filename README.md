@@ -1,7 +1,16 @@
 # Introduction
 
-This repository contains the source code for [ritchieng.com](https://ritchieng.com), my personal blog. The site is served via GitHub Pages.
+This repository contains the source code for [ritchieng.com](https://www.ritchieng.com), a static site served by GitHub Pages.
 
-## Legacy Site
+## Check and preview
 
-The previous version of the website has been archived. You can browse the legacy content at the following release: [ritchieng.github.io/archive-pre2024](https://github.com/ritchieng/ritchieng.github.io/releases/tag/archive-pre2024)
+```bash
+./test.sh
+./manage.sh dev start
+```
+
+`./test.sh` checks page structure, internal links, the font payload, and that deploy runs the same check before publishing. The workflow then builds `_site` from the public files and deploys only that directory.
+
+## Legacy site
+
+The previous version of the website has been archived: [ritchieng.github.io/archive-pre2024](https://github.com/ritchieng/ritchieng.github.io/releases/tag/archive-pre2024).

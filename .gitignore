@@ -29,6 +29,7 @@ logs
 # Temporary folders
 tmp/
 temp/
+_site/
 
 # Editor directories and files
 .vscode/

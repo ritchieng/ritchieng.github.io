@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""Contracts for the static site. These fail if a page, asset, or deploy check drifts."""
+
+from __future__ import annotations
+
+import html
+import subprocess
+import unittest
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ORIGIN = "https://www.ritchieng.com"
+FONT = ROOT / "fonts" / "fira-code-latin.woff2"
+SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+
+VOID_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "source",
+    "track",
+    "wbr",
+}
+
+BANNED_HOSTS = (
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+    "cdnjs.cloudflare.com",
+    "cdn.tailwindcss.com",
+    "cdn.jsdelivr.net",
+    "unpkg.com",
+    "fontawesome",
+    "tailwind-cdn",
+)
+
+HOME_DESCRIPTION = (
+    "Ritchie Ng builds scalable agentic generative AI systems and leads "
+    "generative AI teams across engineering and applied research."
+)
+ABOUT_DESCRIPTION = (
+    "Ritchie Ng is CEO Technical Advisor and Distinguished AI Scientist at "
+    "Commonwealth Bank of Australia, and co-founder of Gloqo AI."
+)
+
+ABOUT_FACTS = (
+    "CEO Technical Advisor and Distinguished AI Scientist",
+    "Commonwealth Bank of Australia (CBA)",
+    "Australia's largest bank",
+    "co-founder of Gloqo AI",
+    "NVIDIA Inception Partner",
+    "former NVIDIA deep learning engineers",
+    "Singtel Group's Technology Advisory Committee (TAC)",
+    "senior AI advisor to a multi-billion-dollar family office in Singapore",
+    "Visiting Research Scholar at the National University of Singapore's NExT++ lab",
+    "Head of Data & AI at Eastspring Investments",
+    "USD 250 billion",
+    "NVIDIA's Deep Learning Institute",
+    "mid-frequency trading",
+    "the fund was later acquired",
+    "postgraduate degree from Imperial College London",
+    "undergraduate degree from the National University of Singapore (NUS)",
+    "The Incredible PyTorch",
+    "Deep Learning Wizard",
+    "African Institute for Mathematical Sciences",
+    "bat industry.md",
+    "bat academia.md",
+    "bat education.md",
+    "bat fun_facts.md",
+)
+
+
+def iter_text_files():
+    skip = {".git", "node_modules", "fonts", "_site"}
+    for path in ROOT.rglob("*"):
+        if not path.is_file():
+            continue
+        if skip.intersection(path.parts):
+            continue
+        if path.suffix.lower() not in {".html", ".css", ".js", ".sh", ".yml", ".md", ".xml", ".txt", ".svg"}:
+            continue
+        yield path
+
+
+class Document(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.errors = []
+        self.ids = []
+        self.anchors = []
+        self.assets = []
+        self.metas = []
+        self.links = []
+        self.h1 = []
+        self.nav_hrefs = []
+        self.nav_current = []
+        self._capture = None
+        self._buf = []
+
+    def handle_starttag(self, tag, attrs):
+        self._start(tag, attrs, void=tag in VOID_TAGS)
+
+    def handle_startendtag(self, tag, attrs):
+        self._start(tag, attrs, void=True)
+
+    def _start(self, tag, attrs, void):
+        attr = {key: value or "" for key, value in attrs}
+        if "id" in attr:
+            self.ids.append(attr["id"])
+        if tag == "a" and "href" in attr:
+            self.anchors.append(attr)
+            if "nav" in self.stack:
+                self.nav_hrefs.append(attr["href"])
+                if attr.get("aria-current"):
+                    self.nav_current.append(attr)
+        if tag in {"script", "img", "source"} and attr.get("src"):
+            self.assets.append(attr["src"])
+        if tag == "link":
+            self.links.append(attr)
+            if attr.get("rel") in {"stylesheet", "preload", "icon"} and attr.get("href"):
+                self.assets.append(attr["href"])
+        if tag == "meta":
+            self.metas.append(attr)
+        if tag == "h1":
+            self._capture = "h1"
+            self._buf = []
+        if any(name.startswith("on") for name in attr):
+            self.errors.append(f"inline handler on <{tag}>")
+        if "style" in attr:
+            self.errors.append(f"inline style on <{tag}>")
+        if not void:
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag in VOID_TAGS:
+            self.errors.append(f"end tag for void element </{tag}>")
+            return
+        if not self.stack or self.stack[-1] != tag:
+            self.errors.append(f"mismatched </{tag}>; open={self.stack[-4:]}")
+            return
+        self.stack.pop()
+        if tag == "h1" and self._capture == "h1":
+            self.h1.append(" ".join("".join(self._buf).split()))
+            self._capture = None
+            self._buf = []
+
+    def handle_data(self, data):
+        if self._capture:
+            self._buf.append(data)
+
+    def meta(self, name=None, prop=None):
+        for item in self.metas:
+            if name is not None and item.get("name") == name:
+                return item.get("content", "")
+            if prop is not None and item.get("property") == prop:
+                return item.get("content", "")
+        return None
+
+
+def parse(path: Path) -> Document:
+    doc = Document()
+    doc.feed(path.read_text(encoding="utf-8"))
+    doc.close()
+    if doc.stack:
+        doc.errors.append(f"unclosed tags: {doc.stack}")
+    return doc
+
+
+def resolve(page: Path, url: str) -> Path | None:
+    if url.startswith(("http://", "https://", "mailto:", "data:")):
+        return None
+    path = url.split("#", 1)[0]
+    if path == "":
+        return None
+    if path.startswith("/"):
+        relative = path.lstrip("/")
+        if relative == "" or relative.endswith("/"):
+            return ROOT / relative / "index.html"
+        return ROOT / relative
+    return (page.parent / path).resolve()
+
+
+class SiteContractTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pages = sorted(
+            path
+            for path in ROOT.rglob("*.html")
+            if not any(part in {"node_modules", ".git", "_site"} for part in path.parts)
+        )
+        cls.docs = {path: parse(path) for path in cls.pages}
+
+    def test_expected_pages_exist(self):
+        expected = {
+            ROOT / "index.html",
+            ROOT / "about" / "index.html",
+            ROOT / "404.html",
+        }
+        self.assertEqual(set(self.pages), expected)
+
+    def test_documents_are_well_formed(self):
+        for path, doc in self.docs.items():
+            text = path.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("<!DOCTYPE html>"), path)
+            self.assertIn('<html lang="en">', text, path)
+            self.assertEqual(doc.errors, [], path)
+            self.assertEqual(len(doc.ids), len(set(doc.ids)), path)
+            self.assertNotIn("<script", text.lower(), path)
+            self.assertNotIn("<base", text.lower(), path)
+            self.assertLess(text.find("charset"), 512, path)
+
+    def test_each_page_has_one_main_heading_and_nav(self):
+        for path, doc in self.docs.items():
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("<main"), 1, path)
+            self.assertEqual(text.count('id="main"'), 1, path)
+            self.assertEqual(len(doc.h1), 1, path)
+            self.assertIn('href="#main"', text, path)
+            self.assertEqual(doc.nav_hrefs, ["/", "/about/"], path)
+
+    def test_current_page_is_marked(self):
+        home = self.docs[ROOT / "index.html"]
+        about = self.docs[ROOT / "about" / "index.html"]
+        missing = self.docs[ROOT / "404.html"]
+        self.assertEqual([item["href"] for item in home.nav_current], ["/"])
+        self.assertEqual([item["href"] for item in about.nav_current], ["/about/"])
+        self.assertEqual(missing.nav_current, [])
+        for item in home.nav_current + about.nav_current:
+            self.assertEqual(item["aria-current"], "page")
+
+    def test_identity_copy(self):
+        home = html.unescape((ROOT / "index.html").read_text(encoding="utf-8"))
+        about = html.unescape((ROOT / "about" / "index.html").read_text(encoding="utf-8"))
+        missing = html.unescape((ROOT / "404.html").read_text(encoding="utf-8"))
+        self.assertEqual(self.docs[ROOT / "index.html"].h1, ["I'm Ritchie Ng"])
+        self.assertIn("cat welcome.txt", home)
+        self.assertIn("ls socials", home)
+        self.assertIn("millions of users", home)
+        self.assertIn("trillions of transaction value", home)
+        self.assertEqual(about.count("bat industry.md"), 1)
+        self.assertEqual(about.count("bat academia.md"), 1)
+        self.assertEqual(about.count("bat education.md"), 1)
+        self.assertEqual(about.count("bat fun_facts.md"), 1)
+        for fact in ABOUT_FACTS:
+            self.assertIn(fact, about)
+        self.assertIn("No such file or directory", missing)
+        self.assertEqual(self.docs[ROOT / "404.html"].h1, ["Page not found"])
+
+    def test_social_links_are_hardened(self):
+        home = self.docs[ROOT / "index.html"]
+        external = [item for item in home.anchors if item["href"].startswith("http")]
+        hrefs = [item["href"] for item in external]
+        self.assertEqual(
+            hrefs,
+            [
+                "https://github.com/ritchieng",
+                "https://www.linkedin.com/in/ritchieng",
+                "https://scholar.google.com/citations?user=-EJMOpYAAAAJ&hl=en",
+            ],
+        )
+        for item in external:
+            self.assertEqual(item.get("target"), "_blank", item["href"])
+            rel = set(item.get("rel", "").split())
+            self.assertTrue({"noopener", "noreferrer"} <= rel, item["href"])
+
+    def test_local_assets_and_fragments_resolve(self):
+        for path, doc in self.docs.items():
+            ids = set(doc.ids)
+            for anchor in doc.anchors:
+                href = anchor["href"]
+                if href.startswith("#"):
+                    self.assertIn(href[1:], ids, f"{path} missing {href}")
+                    continue
+                target = resolve(path, href)
+                if target is None:
+                    continue
+                self.assertTrue(target.is_file(), f"{path} -> {href} ({target})")
+            for asset in doc.assets:
+                if asset.startswith(("http://", "https://", "data:")):
+                    self.fail(f"{path} loads third-party asset {asset}")
+                target = resolve(path, asset)
+                self.assertIsNotNone(target)
+                self.assertTrue(target.is_file(), f"{path} -> {asset}")
+
+    def test_metadata_and_security_headers(self):
+        expectations = {
+            ROOT / "index.html": ("Ritchie Ng", HOME_DESCRIPTION, f"{ORIGIN}/", False),
+            ROOT / "about" / "index.html": (
+                "About | Ritchie Ng",
+                ABOUT_DESCRIPTION,
+                f"{ORIGIN}/about/",
+                False,
+            ),
+            ROOT / "404.html": ("Not found | Ritchie Ng", None, None, True),
+        }
+        for path, (title, description, canonical, noindex) in expectations.items():
+            doc = self.docs[path]
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(f"<title>{title}</title>", text)
+            self.assertEqual(doc.meta(prop="og:title"), title)
+            self.assertEqual(doc.meta(prop="og:type"), "website")
+            self.assertEqual(doc.meta(name="author"), "Ritchie Ng")
+            self.assertEqual(doc.meta(name="theme-color"), "#101216")
+            self.assertEqual(doc.meta(name="referrer"), "strict-origin-when-cross-origin")
+            self.assertEqual(doc.meta(name="twitter:card"), "summary")
+            csp_meta = next(
+                item for item in doc.metas if item.get("http-equiv", "").lower() == "content-security-policy"
+            )
+            policy = csp_meta["content"]
+            self.assertIn("default-src 'self'", policy)
+            self.assertIn("script-src 'none'", policy)
+            self.assertNotIn("unsafe-inline", policy)
+            self.assertNotIn("unsafe-eval", policy)
+            icons = [item for item in doc.links if item.get("rel") == "icon"]
+            self.assertEqual(icons[0]["href"], "/favicon.svg")
+            styles = [item for item in doc.links if item.get("rel") == "stylesheet"]
+            self.assertEqual([item["href"] for item in styles], ["/css/styles.css"])
+            preloads = [item for item in doc.links if item.get("rel") == "preload"]
+            self.assertEqual(preloads[0]["href"], "/fonts/fira-code-latin.woff2")
+            self.assertIn("crossorigin", preloads[0])
+            if noindex:
+                self.assertEqual(doc.meta(name="robots"), "noindex")
+                self.assertNotIn('rel="canonical"', text)
+            else:
+                self.assertIsNone(doc.meta(name="robots"))
+                self.assertEqual(doc.meta(name="description"), description)
+                self.assertLessEqual(len(description), 160)
+                self.assertGreaterEqual(len(description), 50)
+                self.assertEqual(doc.meta(prop="og:description"), description)
+                self.assertEqual(doc.meta(prop="og:url"), canonical)
+                canonical_link = next(item for item in doc.links if item.get("rel") == "canonical")
+                self.assertEqual(canonical_link["href"], canonical)
+
+    def test_css_and_font(self):
+        css = (ROOT / "css" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('@font-face', css)
+        self.assertIn('url("/fonts/fira-code-latin.woff2")', css)
+        self.assertIn("font-display: swap", css)
+        self.assertIn("prefers-reduced-motion", css)
+        self.assertIn(":focus-visible", css)
+        self.assertIn("color-scheme: dark", css)
+        self.assertIn("Fira Code", css)
+        data = FONT.read_bytes()
+        self.assertTrue(data.startswith(b"wOF2"), "font is not woff2")
+        self.assertGreater(len(data), 10_000)
+        self.assertLess(len(data), 80_000)
+        license_text = (ROOT / "fonts" / "OFL.txt").read_text(encoding="utf-8")
+        self.assertIn("SIL Open Font License", license_text)
+        payload = len(data) + len(css.encode()) + (ROOT / "index.html").stat().st_size
+        payload += (ROOT / "favicon.svg").stat().st_size
+        self.assertLess(payload, 90_000, payload)
+
+    def test_no_third_party_runtime_and_no_dead_blog(self):
+        for path in iter_text_files():
+            text = path.read_text(encoding="utf-8", errors="ignore").lower()
+            for host in BANNED_HOSTS:
+                self.assertNotIn(host, text, f"{path} mentions {host}")
+        self.assertFalse((ROOT / "lib").exists())
+        self.assertFalse((ROOT / "js" / "menu.js").exists())
+        self.assertFalse((ROOT / "scripts" / "performance.js").exists())
+        manage = (ROOT / "manage.sh").read_text(encoding="utf-8")
+        self.assertNotIn("aigc", manage.lower())
+        self.assertNotIn("building-agents", manage)
+        self.assertNotIn("puppeteer", manage)
+
+    def test_crawl_files(self):
+        self.assertEqual((ROOT / "CNAME").read_text(encoding="utf-8").strip(), "www.ritchieng.com")
+        robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+        self.assertIn(f"Sitemap: {ORIGIN}/sitemap.xml", robots)
+        root = ET.parse(ROOT / "sitemap.xml").getroot()
+        locs = {node.text for node in root.findall("sm:url/sm:loc", SITEMAP_NS)}
+        self.assertEqual(locs, {f"{ORIGIN}/", f"{ORIGIN}/about/"})
+        svg = (ROOT / "favicon.svg").read_text(encoding="utf-8")
+        self.assertIn("<svg", svg)
+        self.assertNotIn("<script", svg.lower())
+
+    def test_deploy_runs_checks_first(self):
+        workflow = (ROOT / ".github" / "workflows" / "static.yml").read_text(encoding="utf-8")
+        check_at = workflow.index("python3 tests/test_site.py")
+        assemble_at = workflow.index("./scripts/assemble.sh")
+        upload_at = workflow.index("path: _site")
+        deploy_at = workflow.index("actions/deploy-pages")
+        self.assertLess(check_at, assemble_at)
+        self.assertLess(assemble_at, upload_at)
+        self.assertLess(upload_at, deploy_at)
+        for script in ("manage.sh", "test.sh", "scripts/test_local.sh", "scripts/assemble.sh"):
+            completed = subprocess.run(["bash", "-n", str(ROOT / script)], check=False, capture_output=True, text=True)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    def test_publish_tree_is_only_the_site(self):
+        subprocess.run(["bash", str(ROOT / "scripts" / "assemble.sh")], check=True, cwd=ROOT)
+        site = ROOT / "_site"
+        expected = {
+            "index.html",
+            "404.html",
+            "favicon.svg",
+            "robots.txt",
+            "sitemap.xml",
+            "CNAME",
+            "about/index.html",
+            "css/styles.css",
+            "fonts/fira-code-latin.woff2",
+            "fonts/OFL.txt",
+        }
+        found = {
+            path.relative_to(site).as_posix()
+            for path in site.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(found, expected)
+        self.assertFalse((site / "test.sh").exists())
+        self.assertFalse((site / "tests").exists())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
