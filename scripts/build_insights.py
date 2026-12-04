@@ -12,22 +12,20 @@ import html
 import json
 import re
 import shutil
+import struct
+import subprocess
 import sys
+import tempfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGESTS = ROOT / "insights" / "digests"
 ORIGIN = "https://www.ritchieng.com"
 INDEX_TITLE = "Insights | Ritchie Ng"
-INDEX_DESC = (
-    "Weekly notes from Ritchie Ng's X timeline: models, agents, markets, "
-    "and what is still ahead."
-)
-INDEX_INTRO = (
-    "Weekly notes from my X timeline. Names, numbers, and links stay as they were posted."
-)
-MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+INDEX_DESC = "Weekly slide decks from Ritchie Ng's X timeline. Each Monday."
 DATE_FILE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\.md$")
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 BANNED_CHARS = "\u2014\u2013\u2018\u2019\u201c\u201d\u2026\u2192\u2212\u00b7"
 BANNED_WORDS = ("notably", "delve", "game-changer", "game changer", "landscape")
 BANNED_PHRASES = (
@@ -40,9 +38,7 @@ BANNED_PHRASES = (
     "referenced_tweets",
     "saved pages",
 )
-INLINE = re.compile(
-    r"\[([^\]]+)\]\((https://[^)\s]+)\)|\*\*([^*]+)\*\*|(https://[^\s)<]+)"
-)
+BAR_PT = 32.0
 
 
 def fail(message: str) -> None:
@@ -52,11 +48,6 @@ def fail(message: str) -> None:
 
 def esc(text: str) -> str:
     return html.escape(text, quote=True)
-
-
-def fmt_date(iso: str) -> str:
-    year, month, day = iso.split("-")
-    return f"{int(day)} {MONTHS[int(month) - 1]} {year}"
 
 
 def check_prose(label: str, text: str) -> None:
@@ -96,7 +87,7 @@ def load_digests() -> list[dict]:
         fail("missing insights/digests/")
     found = []
     for path in sorted(DIGESTS.iterdir()):
-        if path.name == "README.md" or path.name.startswith("."):
+        if path.name in {"README.md", "SLIDES.md"} or path.name.startswith("."):
             continue
         if path.suffix.lower() == ".pdf":
             continue
@@ -115,16 +106,13 @@ def load_digests() -> list[dict]:
         teaser = meta["teaser"]
         if not 50 <= len(teaser) <= 160:
             fail(f"{path.name} teaser must be 50 to 160 characters (got {len(teaser)})")
-        check_prose(path.name, f"{meta['title']}\n{meta['window']}\n{teaser}\n{body}")
-        if re.search(r"(?m)^# ", body):
-            fail(f"{path.name} body should start at ## so the page has one title")
+        check_prose(path.name, f"{meta['title']}\n{meta['window']}\n{teaser}")
         found.append(
             {
                 "date": meta["date"],
                 "title": meta["title"],
                 "window": meta["window"],
                 "teaser": teaser,
-                "body": body,
                 "pdf": pdf,
             }
         )
@@ -134,116 +122,150 @@ def load_digests() -> list[dict]:
     return found
 
 
-def inline(text: str, as_html: bool) -> str:
-    parts: list[str] = []
-    cursor = 0
-    for match in INLINE.finditer(text):
-        parts.append(esc(text[cursor : match.start()]) if as_html else text[cursor : match.start()])
-        if match.group(1) is not None:
-            label, url = match.group(1), match.group(2)
-            if as_html:
-                parts.append(
-                    f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(label)}</a>'
-                )
-            else:
-                parts.append(label)
-        elif match.group(3) is not None:
-            label = match.group(3)
-            parts.append(f"<strong>{esc(label)}</strong>" if as_html else label)
-        else:
-            url = match.group(4)
-            if as_html:
-                parts.append(
-                    f'<a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(url)}</a>'
-                )
-            else:
-                parts.append(url)
-        cursor = match.end()
-    tail = text[cursor:]
-    parts.append(esc(tail) if as_html else tail)
-    return "".join(parts)
+def pdf_contains(data: bytes, needle: bytes) -> bool:
+    if needle in data:
+        return True
+    for match in re.finditer(rb"stream\r?\n", data):
+        raw = data[match.end() : data.find(b"endstream", match.end())]
+        if raw.endswith(b"\n"):
+            raw = raw[:-1]
+        if raw.endswith(b"\r"):
+            raw = raw[:-1]
+        try:
+            if needle in zlib.decompress(raw):
+                return True
+        except zlib.error:
+            continue
+    return False
 
 
-def list_depth(line: str) -> int | None:
-    match = re.match(r"^( *)- ", line)
+def media_box(data: bytes) -> tuple[float, float]:
+    match = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]", data)
     if not match:
-        return None
-    indent = len(match.group(1))
-    if indent % 2:
-        fail(f"list indent must be a multiple of 2: {line}")
-    return indent // 2
+        fail("PDF MediaBox is not a 16:9 page from the origin")
+    width, height = float(match.group(1)), float(match.group(2))
+    if abs((width / height) - (16 / 9)) > 0.02:
+        fail(f"PDF page is {width:.1f} by {height:.1f}, expected 16:9")
+    return width, height
 
 
-def render_markdown(body: str, plain: list[str]) -> str:
-    lines = body.split("\n")
-    html_parts: list[str] = []
-    index = 0
-
-    def render_list(start: int) -> int:
-        items: list[tuple[int, str]] = []
-        while start < len(lines) and lines[start].strip() and list_depth(lines[start]) is not None:
-            depth = list_depth(lines[start])
-            assert depth is not None
-            text = re.sub(r"^ *- ", "", lines[start]).strip()
-            items.append((depth, text))
-            start += 1
-        root: dict = {"children": []}
-        stack: list[tuple[int, dict]] = [(-1, root)]
-        for depth, text in items:
-            node = {"text": text, "children": []}
-            while stack[-1][0] >= depth:
-                stack.pop()
-            stack[-1][1]["children"].append(node)
-            stack.append((depth, node))
-
-        def walk(nodes: list[dict]) -> str:
-            chunks = ["<ul>"]
-            for node in nodes:
-                chunks.append(f"<li>{inline(node['text'], True)}")
-                plain.append("- " + " ".join(inline(node["text"], False).split()))
-                if node["children"]:
-                    chunks.append(walk(node["children"]))
-                chunks.append("</li>")
-            chunks.append("</ul>")
-            return "".join(chunks)
-
-        html_parts.append(walk(root["children"]))
-        return start
-
-    while index < len(lines):
-        line = lines[index]
-        if not line.strip():
-            index += 1
-            continue
-        if line.startswith("#"):
-            level = len(line) - len(line.lstrip("#"))
-            if level not in {2, 3}:
-                fail(f"unsupported heading: {line}")
-            text = line[level:].strip()
-            tag = "h2" if level == 2 else "h3"
-            html_parts.append(f"<{tag}>{esc(text)}</{tag}>")
-            plain.append(text)
-            index += 1
-            continue
-        if list_depth(line) is not None:
-            index = render_list(index)
-            continue
-        paragraph = [line.strip()]
-        index += 1
-        while index < len(lines) and lines[index].strip() and not lines[index].startswith("#") and list_depth(lines[index]) is None:
-            paragraph.append(lines[index].strip())
-            index += 1
-        text = " ".join(paragraph)
-        html_parts.append(f"<p>{inline(text, True)}</p>")
-        plain.append(" ".join(inline(text, False).split()))
-    return "\n".join(html_parts)
+def page_count(data: bytes) -> int:
+    count = len(re.findall(rb"/Type\s*/Page(?!s)", data))
+    if count < 1:
+        fail("PDF has no pages")
+    if count > 99:
+        fail(f"PDF has {count} pages; the viewer names slides up to 99")
+    return count
 
 
-def field_block() -> str:
-    home = (ROOT / "index.html").read_text(encoding="utf-8")
-    start = home.index('    <div class="field-note">')
-    end = home.index('  <script src="/js/field.js" defer></script>')
-    return home[start:end].rstrip() + "\n"
+def run_gs(args: list[str]) -> None:
+    if shutil.which("gs") is None:
+        fail("ghostscript (gs) is required to build the slide decks")
+    completed = subprocess.run(["gs", *args], capture_output=True, text=True)
+    if completed.returncode != 0:
+        fail(completed.stderr.strip() or "ghostscript failed")
+
+
+def stamp_pdf(source: bytes, dest: Path, pages: int, width: float, height: float) -> None:
+    bar = BAR_PT * (height / 540.0)
+    baseline = bar * 0.55
+    program = f"""
+/slidecount {pages} def
+/slidepage 0 def
+/brandlabel {{
+  /full 20 string def
+  /a slidepage 4 string cvs def
+  /b slidecount 4 string cvs def
+  full 0 a putinterval
+  full a length ( / ) putinterval
+  full a length 3 add b putinterval
+  full 0 a length 3 add b length add getinterval
+}} def
+/drawbrand {{
+  /slidepage slidepage 1 add def
+  gsave
+  0.054902 0.062745 0.078431 setrgbcolor
+  0 0 {width:.3f} {bar:.3f} rectfill
+  0.909804 0.647059 0.294118 setrgbcolor
+  0 {bar - 0.8:.3f} {width:.3f} 0.8 rectfill
+  /Helvetica-Bold findfont 8 scalefont setfont
+  0.909804 0.647059 0.294118 setrgbcolor
+  18 {baseline:.3f} moveto
+  (Ritchie Ng) show
+  8 0 rmoveto
+  /Helvetica findfont 8 scalefont setfont
+  0.494118 0.721569 0.690196 setrgbcolor
+  (ritchieng.com) show
+  0.607843 0.588235 0.54902 setrgbcolor
+  /Helvetica findfont 8 scalefont setfont
+  brandlabel
+  dup stringwidth pop
+  {width - 18:.3f} exch sub {baseline:.3f} moveto
+  show
+  grestore
+  [ /Rect [16 6 190 {bar - 6:.3f}]
+    /Border [0 0 0]
+    /Action << /Subtype /URI /URI (https://www.ritchieng.com/) >>
+    /Subtype /Link
+    /ANN pdfmark
+}} def
+<< /EndPage {{
+  exch pop
+  2 ne {{ drawbrand true }} {{ false }} ifelse
+}} bind >> setpagedevice
+"""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        raw = folder / "in.pdf"
+        program_path = folder / "stamp.ps"
+        raw.write_bytes(source)
+        program_path.write_text(program, encoding="ascii")
+        run_gs(
+            [
+                "-q",
+                "-dSAFER",
+                "-dBATCH",
+                "-dNOPAUSE",
+                "-sDEVICE=pdfwrite",
+                "-dCompatibilityLevel=1.7",
+                f"-sOutputFile={dest}",
+                "-f",
+                str(program_path),
+                str(raw),
+            ]
+        )
+    branded = dest.read_bytes()
+    if not pdf_contains(branded, b"Ritchie Ng") or not pdf_contains(branded, b"https://www.ritchieng.com/"):
+        fail(f"{dest.name} is missing the Ritchie Ng brand")
+
+
+def png_size(data: bytes) -> tuple[int, int]:
+    if data[12:16] != b"IHDR":
+        fail("rendered slide is not a png")
+    return struct.unpack(">II", data[16:24])
+
+
+def render_slides(pdf: Path, dest: Path, pages: int) -> tuple[int, int]:
+    # 216 dpi is 2880x1620, enough for a retina fullscreen. PNG keeps the type sharp.
+    run_gs(
+        [
+            "-q",
+            "-dSAFER",
+            "-dBATCH",
+            "-dNOPAUSE",
+            "-sDEVICE=png16m",
+            "-dTextAlphaBits=4",
+            "-dGraphicsAlphaBits=4",
+            "-r216",
+            f"-sOutputFile={dest / 'slide-%02d.png'}",
+            str(pdf),
+        ]
+    )
+    slides = sorted(dest.glob("slide-*.png"))
+    numbers = [int(path.stem.split("-")[1]) for path in slides]
+    if numbers != list(range(1, pages + 1)):
+        fail(f"{pdf.parent.name} rendered {numbers}, expected 1..{pages}")
+    return png_size(slides[0].read_bytes())
 
 
 def nav(current: str | None) -> str:
@@ -312,68 +334,32 @@ def page(title: str, description: str, canonical: str, current: str | None, main
     <main id="main" tabindex="-1">
 {main}
     </main>
-{field_block()}  <script src="/js/field.js" defer></script>
+  </div>
+  <script src="/js/field.js" defer></script>
+  <script src="/js/insights.js" defer></script>
 </body>
 </html>
 """
 
 
-def card(digest: dict, featured: bool) -> tuple[str, list[str]]:
-    href = f"/insights/{digest['date']}/"
-    klass = "digest-latest" if featured else "digest-item"
-    plain = [
-        f"{fmt_date(digest['date'])} {digest['window']}",
-        " ".join(digest["teaser"].split()),
-    ]
-    block = f"""      <article class="{klass}">
-        <p class="digest-meta"><span class="digest-date">{esc(fmt_date(digest['date']))}</span> <span>{esc(digest['window'])}</span></p>
-        <h2><a href="{href}">{esc(digest['title'])}</a></h2>
-        <p>{esc(digest['teaser'])}</p>
-      </article>"""
-    return block, plain
-
-
 def render_index(digests: list[dict], plain: list[str]) -> str:
-    latest, latest_plain = card(digests[0], True)
-    plain.extend(latest_plain)
-    older = []
-    if len(digests) > 1:
-        items = []
-        for digest in digests[1:]:
-            block, bits = card(digest, False)
-            items.append(block)
-            plain.extend(bits)
-        older_html = "\n".join(items)
-        older.append(
-            f"""    <div class="bash-block">
+    items = []
+    for digest in digests:
+        href = f"/insights/{digest['date']}/"
+        plain.append(digest["title"])
+        items.append(f'        <li><a href="{href}">{esc(digest["title"])}</a></li>')
+    listing = "\n".join(items)
+    main = f"""    <div class="bash-block">
       <div class="bash-line">
         <span class="prompt">ritchie@ai</span>:<span class="command">~/insights</span>$ ls -t
       </div>
       <div class="bash-output output-text">
-{older_html}
-      </div>
-    </div>"""
-        )
-    main = f"""    <div class="bash-block">
-      <div class="bash-line">
-        <span class="prompt">ritchie@ai</span>:<span class="command">~/insights</span>$ cat readme.txt
-      </div>
-      <div class="bash-output output-text prose">
-        <h1>Insights</h1>
-        <p>{esc(INDEX_INTRO)}</p>
+        <h1 class="visually-hidden">Insights</h1>
+        <ul class="digest-list">
+{listing}
+        </ul>
       </div>
     </div>
-
-    <div class="bash-block">
-      <div class="bash-line">
-        <span class="prompt">ritchie@ai</span>:<span class="command">~/insights</span>$ cat latest.md
-      </div>
-      <div class="bash-output output-text">
-{latest}
-      </div>
-    </div>
-
-{chr(10).join(older)}
     <div class="bash-line">
       <span class="prompt">ritchie@ai</span>:<span class="command">~/insights</span>$ <span class="cursor" aria-hidden="true">|</span>
     </div>"""
@@ -409,39 +395,40 @@ def render_index(digests: list[dict], plain: list[str]) -> str:
     return page(INDEX_TITLE, INDEX_DESC, f"{ORIGIN}/insights/", "insights", main, graph)
 
 
-def render_digest(digest: dict, plain: list[str]) -> str:
-    body_plain: list[str] = []
-    body_html = render_markdown(digest["body"], body_plain)
-    kicker = f"All insights {digest['window']}"
-    plain.append(kicker)
-    plain.extend(body_plain)
-    plain.append("Download the slides (PDF)")
+def download_name(date: str) -> str:
+    year, month, day = date.split("-")
+    return f"ritchieng-x-digest-{int(day)}-{MONTHS[int(month) - 1]}-{year}.pdf"
+
+
+def render_digest(digest: dict, plain: list[str], pages: int, width: int, height: int) -> str:
+    plain.append(digest["title"])
     url = f"{ORIGIN}/insights/{digest['date']}/"
     title = f"{digest['title']} | Ritchie Ng"
     pdf = f"/insights/{digest['date']}/slides.pdf"
+    base = f"/insights/{digest['date']}/slide-"
+    alt = f"Slide 1 of {pages}, {digest['title']}"
     main = f"""    <div class="bash-block">
-      <div class="bash-line">
-        <span class="prompt">ritchie@ai</span>:<span class="command">~/insights</span>$ cat {digest['date']}.md
-      </div>
-      <div class="bash-output output-text prose digest-body">
-        <h1>{esc(digest['title'])}</h1>
-        <p class="digest-kicker"><a href="/insights/">All insights</a> <span>{esc(digest['window'])}</span></p>
-        {body_html}
-      </div>
-    </div>
-
-    <div class="bash-block">
       <div class="bash-line">
         <span class="prompt">ritchie@ai</span>:<span class="command">~/insights</span>$ open slides.pdf
       </div>
       <div class="bash-output output-text">
-        <div class="slides">
-          <iframe src="{pdf}" title="{esc('Slides, ' + digest['window'])}"></iframe>
-          <p><a href="{pdf}">Download the slides (PDF)</a></p>
+        <h1>{esc(digest['title'])}</h1>
+        <div class="deck" data-count="{pages}" data-base="{base}" data-title="{esc(digest['title'])}">
+          <div class="deck-stage">
+            <img src="{base}01.png" width="{width}" height="{height}" alt="{esc(alt)}">
+            <button type="button" class="deck-nav deck-prev" aria-label="Previous slide" disabled></button>
+            <button type="button" class="deck-nav deck-next" aria-label="Next slide"></button>
+          </div>
+          <div class="deck-bar">
+            <span class="deck-count" aria-live="polite">1 / {pages}</span>
+            <span class="deck-tools">
+              <button type="button" class="deck-expand deck-tool">Expand</button>
+              <a class="deck-download deck-tool" href="{pdf}" download="{download_name(digest['date'])}">Download</a>
+            </span>
+          </div>
         </div>
       </div>
     </div>
-
     <div class="bash-line">
       <span class="prompt">ritchie@ai</span>:<span class="command">~/insights</span>$ <span class="cursor" aria-hidden="true">|</span>
     </div>"""
@@ -503,7 +490,6 @@ def write_llms_full(digests: list[dict], index_plain: list[str], pages: list[lis
         chunks.append("")
         chunks.append(f"{ORIGIN}/insights/{digest['date']}/")
         chunks.append("")
-        chunks.append(digest["title"])
         chunks.extend(blocks)
         chunks.append("")
     path.write_text(base + "\n" + "\n".join(chunks).rstrip() + "\n", encoding="utf-8")
@@ -513,9 +499,8 @@ def main() -> None:
     digests = load_digests()
     if not 50 <= len(INDEX_DESC) <= 160:
         fail(f"index description length {len(INDEX_DESC)}")
-    check_prose("index", INDEX_INTRO)
     clear_generated()
-    index_plain = ["Insights", " ".join(INDEX_INTRO.split())]
+    index_plain = ["Insights"]
     index_html = render_index(digests, index_plain)
     (ROOT / "insights" / "index.html").write_text(index_html, encoding="utf-8")
     page_plain: list[list[str]] = []
@@ -523,8 +508,16 @@ def main() -> None:
         plain: list[str] = []
         target = ROOT / "insights" / digest["date"]
         target.mkdir(parents=True)
-        shutil.copyfile(digest["pdf"], target / "slides.pdf")
-        (target / "index.html").write_text(render_digest(digest, plain), encoding="utf-8")
+        source = digest["pdf"].read_bytes()
+        pages = page_count(source)
+        width, height = media_box(source)
+        stamped = target / "slides.pdf"
+        stamp_pdf(source, stamped, pages, width, height)
+        image_w, image_h = render_slides(stamped, target, pages)
+        (target / "index.html").write_text(
+            render_digest(digest, plain, pages, image_w, image_h),
+            encoding="utf-8",
+        )
         page_plain.append(plain)
     write_sitemap(digests)
     write_llms_full(digests, index_plain, page_plain)

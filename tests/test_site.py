@@ -6,9 +6,12 @@ from __future__ import annotations
 import html
 import json
 import re
+import struct
 import subprocess
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+import zlib
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -226,8 +229,17 @@ class SiteContractTest(unittest.TestCase):
             self.assertEqual(doc.errors, [], path)
             self.assertEqual(len(doc.ids), len(set(doc.ids)), path)
             self.assertEqual(text.count('<script src="/js/field.js" defer></script>'), 1, path)
+            insights_page = "insights" in path.relative_to(ROOT).parts
+            if insights_page:
+                self.assertEqual(text.count('<script src="/js/insights.js" defer></script>'), 1, path)
+            else:
+                self.assertNotIn("/js/insights.js", text, path)
             scripts = re.findall(r"<script\b([^>]*)>", text, flags=re.I)
-            others = [attrs for attrs in scripts if 'src="/js/field.js"' not in attrs]
+            others = [
+                attrs
+                for attrs in scripts
+                if 'src="/js/field.js"' not in attrs and 'src="/js/insights.js"' not in attrs
+            ]
             for attrs in others:
                 self.assertIn('type="application/ld+json"', attrs, path)
                 self.assertNotIn("src=", attrs.lower(), path)
@@ -249,6 +261,12 @@ class SiteContractTest(unittest.TestCase):
             self.assertEqual(doc.nav_hrefs, ["/", "/about/", "/insights/"], path)
             self.assertNotIn("generated agentically", text, path)
             self.assertNotIn("colophon", text, path)
+            self.assertNotIn("dx/dt", text, path)
+            self.assertNotIn("mathjax", text.lower(), path)
+            if path != ROOT / "index.html":
+                self.assertEqual(text.count('class="field-note"'), 0, path)
+                self.assertNotIn("background equation", text, path)
+                continue
             self.assertEqual(text.count('class="field-note"'), 1, path)
             note_at = text.find('<div class="field-note">')
             note = text[note_at:text.find("</div>\n  </div>", note_at)]
@@ -282,8 +300,6 @@ class SiteContractTest(unittest.TestCase):
             self.assertNotIn("PQXDH", note, path)
             self.assertNotIn("Signal", note, path)
             self.assertNotIn("<p", note, path)
-            self.assertNotIn("dx/dt", text, path)
-            self.assertNotIn("mathjax", text.lower(), path)
             self.assertLess(text.find("</main>"), note_at, path)
 
     def test_current_page_is_marked(self):
@@ -469,6 +485,33 @@ class SiteContractTest(unittest.TestCase):
         self.assertIn("rgba(16, 18, 22, 0.74) 85%", css)
         self.assertNotIn(".field-note::before", css)
         self.assertIn(".field-kicker {\n  display: flex;\n", css)
+        self.assertIn(
+            ":root {\n"
+            "  color-scheme: dark;\n"
+            "  --bg: #101216;\n"
+            "  --fg: #00ff88;\n"
+            "  --text: #f4f4f5;\n"
+            "  --prompt: #00ccff;\n"
+            "  --command: #f1c40f;\n"
+            "  --link: #cccccc;\n"
+            "  --muted: #989898;\n"
+            "  --danger: #ff5577;\n"
+            "}",
+            css,
+        )
+        self.assertIn(
+            ".output-text {\n"
+            "  color: var(--text);\n"
+            "  margin-top: 0.25rem;\n"
+            "  margin-bottom: 1rem;\n"
+            "  overflow-wrap: break-word;\n"
+            "  font-weight: 400;\n"
+            "  -webkit-font-smoothing: antialiased;\n"
+            "}",
+            css,
+        )
+        self.assertNotIn("font-weight: 500", css)
+        self.assertIn(".output-text.prose {\n  line-height: 1.65;\n}", css)
         self.assertIn("color: var(--text)", css)
         self.assertIn("color: var(--command)", css)
         self.assertIn("color: var(--muted)", css)
@@ -567,6 +610,7 @@ class SiteContractTest(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "static.yml").read_text(encoding="utf-8")
         check_at = workflow.index("python3 tests/test_site.py")
         assemble_at = workflow.index("./scripts/assemble.sh")
+        self.assertLess(workflow.index("ghostscript"), check_at)
         upload_at = workflow.index("path: _site")
         deploy_at = workflow.index("actions/deploy-pages")
         self.assertLess(check_at, assemble_at)
@@ -584,6 +628,7 @@ class SiteContractTest(unittest.TestCase):
             "404.html",
             "favicon.svg",
             "js/field.js",
+            "js/insights.js",
             "robots.txt",
             "sitemap.xml",
             "llms.txt",
@@ -598,6 +643,8 @@ class SiteContractTest(unittest.TestCase):
         for path in (ROOT / "insights" / "digests").glob("????-??-??.md"):
             expected.add(f"insights/{path.stem}/index.html")
             expected.add(f"insights/{path.stem}/slides.pdf")
+            for slide in (ROOT / "insights" / path.stem).glob("slide-*.png"):
+                expected.add(f"insights/{path.stem}/{slide.name}")
         found = {
             path.relative_to(site).as_posix()
             for path in site.rglob("*")
@@ -682,6 +729,7 @@ class SiteContractTest(unittest.TestCase):
                 "/insights/2026-11-02/",
             ],
         )
+        main = index.split("<main", 1)[1].split("</main>", 1)[0]
         for window in (
             "23-30 Nov 2026",
             "16-23 Nov 2026",
@@ -689,9 +737,16 @@ class SiteContractTest(unittest.TestCase):
             "2-9 Nov 2026",
             "5 Oct-2 Nov 2026",
         ):
-            self.assertIn(window, index)
-        self.assertIn("cat latest.md", index)
-        self.assertEqual(index.count('class="digest-latest"'), 1)
+            self.assertNotIn(window, main)
+        self.assertIn('<h1 class="visually-hidden">Insights</h1>', main)
+        self.assertNotIn("<h1>Insights</h1>", main)
+        self.assertIn('class="digest-list"', main)
+        self.assertNotIn('class="is-pending"', main)
+        self.assertNotIn("cat latest.md", main)
+        self.assertNotIn("cat readme.txt", main)
+        self.assertNotIn("Nvidia put Jensen Huang", main)
+        self.assertNotIn("What actually matters", main)
+        self.assertEqual(main.count("<p"), 0)
         banned = (
             "since_id",
             "next_token",
@@ -725,24 +780,152 @@ class SiteContractTest(unittest.TestCase):
             self.assertLessEqual(len(description), 160, path)
             if path.name == "index.html" and path.parent.name == "insights":
                 continue
+            page_main = text.split("<main", 1)[1].split("</main>", 1)[0]
             for heading in (
                 "What actually matters",
                 "Notable threads and accounts",
                 "Agents and research",
                 "Time-sensitive",
             ):
-                self.assertIn(heading, text, path)
+                self.assertNotIn(heading, page_main, path)
+            self.assertNotIn("https://x.com/", page_main, path)
             slug = path.parent.name
             source = (ROOT / "insights" / "digests" / f"{slug}.md").read_text(encoding="utf-8")
-            urls = set(re.findall(r"https://x\.com/[A-Za-z0-9_]+/status/\d+", source))
-            self.assertGreater(len(urls), 10, slug)
-            for url in urls:
-                self.assertIn(url, text, f"{slug} missing {url}")
-            self.assertIn(f'/insights/{slug}/slides.pdf', text, path)
-            self.assertIn("<iframe", text, path)
+            window = re.search(r"(?m)^window: (.+)$", source).group(1)
+            self.assertNotIn(window, page_main, path)
+            self.assertNotIn("All insights", page_main, path)
+            self.assertGreater(
+                len(re.findall(r"https://x\.com/[A-Za-z0-9_]+/status/\d+", source)),
+                10,
+                slug,
+            )
+            self.assertNotIn("<iframe", page_main, path)
+            self.assertEqual(page_main.count(f'href="/insights/{slug}/slides.pdf"'), 1, path)
+            self.assertIn("deck-expand", page_main, path)
+            self.assertIn(">Expand</button>", page_main, path)
+            self.assertIn("deck-download", page_main, path)
+            self.assertIn(">Download</a>", page_main, path)
+            self.assertNotIn("Download PDF", page_main, path)
+            year, month, day = slug.split("-")
+            months = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+            saved = f"ritchieng-x-digest-{int(day)}-{months[int(month) - 1]}-{year}.pdf"
+            self.assertIn(f'download="{saved}"', page_main, path)
+            self.assertIn(f'src="/insights/{slug}/slide-01.png"', page_main, path)
+            self.assertNotIn(".jpg", page_main, path)
+            self.assertEqual(page_main.count("<img"), 1, path)
+            slides = sorted(path.parent.glob("slide-*.png"))
+            numbers = [int(slide.stem.split("-")[1]) for slide in slides]
+            self.assertEqual(numbers, list(range(1, len(slides) + 1)), slug)
+            self.assertIn(f'data-count="{len(slides)}"', page_main, path)
+            self.assertEqual(png_size(slides[0].read_bytes()), (2880, 1620), slides[0])
             pdf = path.parent / "slides.pdf"
             self.assertTrue(pdf.is_file(), pdf)
-            self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"), pdf)
+            published = pdf.read_bytes()
+            self.assertTrue(published.startswith(b"%PDF-"), pdf)
+            source_pdf = (ROOT / "insights" / "digests" / f"{slug}.pdf").read_bytes()
+            self.assertTrue(pdf_contains(source_pdf, b"0.909804 0.647059 0.294118"), slug)
+            gold, terminal_green = slide_accent_counts(pdf)
+            self.assertGreaterEqual(gold, 200, slug)
+            self.assertEqual(terminal_green, 0, slug)
+            self.assertTrue(pdf_contains(published, b"Ritchie Ng"), slug)
+            self.assertTrue(pdf_contains(published, b"https://www.ritchieng.com/"), slug)
+            self.assertFalse(pdf_contains(source_pdf, b"https://www.ritchieng.com/"), slug)
+        script = (ROOT / "js" / "insights.js").read_text(encoding="utf-8")
+        self.assertIn("var BATCH = 12;", script)
+        self.assertIn("IntersectionObserver", script)
+        self.assertIn("ArrowRight", script)
+        self.assertIn("is-pending", script)
+        self.assertIn("requestFullscreen", script)
+        self.assertIn('".png"', script)
+        self.assertNotIn("eval(", script)
+        self.assertNotIn("fetch(", script)
+        self.assertLess(len(script.encode()), 6_000)
+        css = (ROOT / "css" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn(".deck-tool {\n", css)
+        self.assertIn(".deck:fullscreen", css)
+        self.assertIn(".deck.is-expanded", css)
+        self.assertNotIn(".slides iframe", css)
+        self.assertNotIn(".digest-kicker", css)
+        self.assertNotIn("Download PDF", css)
+        builder = (ROOT / "scripts" / "build_insights.py").read_text(encoding="utf-8")
+        self.assertIn("0.909804 0.647059 0.294118", builder)
+        self.assertNotIn("0.533333", builder)
+        brief = (ROOT / "insights" / "digests" / "SLIDES.md").read_text(encoding="utf-8")
+        for token in ("#0e1014", "#e8a54b", "#7eb8b0", "Ritchie Ng", "https://www.ritchieng.com/"):
+            self.assertIn(token, brief)
+        self.assertNotIn("#00ff88", brief)
+
+
+def slide_accent_counts(pdf: Path) -> tuple[int, int]:
+    """Gold accent pixels and terminal-green pixels on the first page."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "page.ppm"
+        subprocess.run(
+            [
+                "gs",
+                "-q",
+                "-dSAFER",
+                "-dBATCH",
+                "-dNOPAUSE",
+                "-sDEVICE=ppmraw",
+                "-r24",
+                "-dFirstPage=1",
+                "-dLastPage=1",
+                f"-sOutputFile={out}",
+                str(pdf),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        data = out.read_bytes()
+    if not data.startswith(b"P6\n"):
+        raise AssertionError(f"{pdf} did not render to a PPM")
+    index = 3
+    tokens = []
+    while len(tokens) < 3:
+        if data[index : index + 1] == b"#":
+            index = data.find(b"\n", index) + 1
+            continue
+        start = index
+        while data[index : index + 1] not in (b" ", b"\n", b"\t"):
+            index += 1
+        tokens.append(data[start:index])
+        while data[index : index + 1] in (b" ", b"\n", b"\t"):
+            index += 1
+    width, height = int(tokens[0]), int(tokens[1])
+    pixels = data[index:]
+    gold = 0
+    terminal_green = 0
+    for offset in range(0, width * height * 3, 3):
+        red, green, blue = pixels[offset], pixels[offset + 1], pixels[offset + 2]
+        if red >= 190 and 120 <= green <= 200 and blue <= 120 and red > green + 20:
+            gold += 1
+        if red <= 40 and green >= 180 and 80 <= blue <= 190 and green >= red + 100:
+            terminal_green += 1
+    return gold, terminal_green
+
+
+def png_size(data: bytes) -> tuple[int, int]:
+    if data[12:16] != b"IHDR":
+        raise AssertionError("slide is not a png")
+    return struct.unpack(">II", data[16:24])
+
+
+def pdf_contains(data: bytes, needle: bytes) -> bool:
+    if needle in data:
+        return True
+    for match in re.finditer(rb"stream\r?\n", data):
+        raw = data[match.end() : data.find(b"endstream", match.end())]
+        if raw.endswith(b"\n"):
+            raw = raw[:-1]
+        if raw.endswith(b"\r"):
+            raw = raw[:-1]
+        try:
+            if needle in zlib.decompress(raw):
+                return True
+        except zlib.error:
+            continue
+    return False
 
 
 def visible_blocks(path: Path) -> list[str]:

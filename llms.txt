@@ -10,7 +10,7 @@ His title is CEO Technical Advisor and Distinguished AI Scientist at Commonwealt
 
 - [Home](/): What he builds, and the profile links.
 - [About](/about/): Current roles, earlier roles, research, education, and selected work.
-- [Insights](/insights/): Weekly notes from his X timeline.
+- [Insights](/insights/): Weekly slide decks from his X timeline.
 
 ## Identity
 

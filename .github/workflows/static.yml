@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install Ghostscript
+        run: sudo apt-get update && sudo apt-get install -y ghostscript
       - name: Check site
         run: python3 tests/test_site.py
       - name: Assemble site
