@@ -105,12 +105,13 @@ html, body { margin: 0; background: #0e1014; }
 .slide:last-child { break-after: auto; page-break-after: auto; }
 .pad {
   position: absolute;
-  top: 64px;
+  top: 56px;
   right: 72px;
-  bottom: 78px;
+  bottom: 92px;
   left: 72px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 .kicker {
   font-family: "Plex Mono", monospace;
@@ -150,7 +151,8 @@ h1.sm { font-size: 28px; max-width: 24em; line-height: 1.16; }
 .body.dense { font-size: 20px; max-width: 40em; line-height: 1.36; }
 .handles {
   margin-top: auto;
-  padding-top: 20px;
+  padding-top: 12px;
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
@@ -317,20 +319,179 @@ def collapse_handles(pairs: list[tuple[str, str]]) -> list[dict]:
     return [{"name": name, "url": first[name], "n": counts[name]} for name in order]
 
 
+FUNCTION_WORDS = {
+    "a",
+    "an",
+    "and",
+    "as",
+    "at",
+    "because",
+    "but",
+    "by",
+    "for",
+    "from",
+    "had",
+    "he",
+    "her",
+    "his",
+    "if",
+    "in",
+    "into",
+    "it",
+    "not",
+    "of",
+    "on",
+    "or",
+    "she",
+    "so",
+    "than",
+    "that",
+    "the",
+    "their",
+    "then",
+    "they",
+    "this",
+    "to",
+    "we",
+    "when",
+    "while",
+    "with",
+}
+ABBREV = {
+    "mr",
+    "mrs",
+    "ms",
+    "dr",
+    "prof",
+    "sr",
+    "jr",
+    "st",
+    "vs",
+    "etc",
+    "fig",
+    "eq",
+    "no",
+    "nos",
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "sept",
+    "oct",
+    "nov",
+    "dec",
+    "sen",
+    "rep",
+    "gov",
+    "gen",
+    "col",
+    "sgt",
+    "lt",
+    "inc",
+    "ltd",
+    "co",
+    "corp",
+    "us",
+    "u.s",
+}
+
+
+def is_abbrev(word: str) -> bool:
+    raw = word.strip("\"'()[]")
+    if raw.lower().rstrip(".") in ABBREV:
+        return True
+    if re.fullmatch(r"[A-Za-z]", raw):
+        return True
+    if re.fullmatch(r"\d+", raw):
+        return True
+    return False
+
+
+def is_sentence_start(text: str) -> bool:
+    if text.startswith("@"):
+        return True
+    word = re.match(r"[A-Za-z0-9_]+", text)
+    if not word:
+        return False
+    token = word.group(0)
+    if token[:1].isupper():
+        return True
+    return token.lower() not in FUNCTION_WORDS
+
+
+def starts_clean(text: str) -> bool:
+    stripped = text.strip().lstrip("\"'")
+    if not stripped:
+        return False
+    if re.match(
+        r"^(and|or|but|than|then|as|with|from|of|to|for|had|down|up|above|below|over|under|after|before|adding|including|about)\b",
+        stripped,
+        re.I,
+    ):
+        return False
+    return is_sentence_start(stripped)
+
+
 def split_sentences(text: str) -> list[str]:
     parts: list[str] = []
     start = 0
-    for match in re.finditer(r"([.!?])(\s+)(?=[A-Z\"'])", text):
-        token = text[start:match.start()].split()
-        last = re.sub(r"[^A-Za-z0-9]+$", "", token[-1] if token else "").lower()
-        if last in ABBREV or re.fullmatch(r"\d+", last):
+    index = 0
+    in_quote = False
+    length = len(text)
+
+    def boundary_at(punct_at: int) -> int | None:
+        word_end = punct_at - 1
+        while word_end >= start and text[word_end] in "\"'":
+            word_end -= 1
+        word_start = word_end
+        while word_start >= start and not text[word_start].isspace():
+            word_start -= 1
+        if is_abbrev(text[word_start + 1 : word_end + 1]):
+            return None
+        cursor = punct_at + 1
+        if cursor < length and text[cursor] in "\"'":
+            cursor += 1
+        if cursor >= length or not text[cursor].isspace():
+            return None
+        while cursor < length and text[cursor].isspace():
+            cursor += 1
+        if cursor < length and is_sentence_start(text[cursor:]):
+            return cursor
+        return None
+
+    while index < length:
+        char = text[index]
+        if char == '"':
+            in_quote = not in_quote
+            if not in_quote and index > 0 and text[index - 1] in ".!?":
+                nxt = boundary_at(index - 1)
+                if nxt is not None:
+                    parts.append(text[start : index + 1].strip())
+                    start = nxt
+                    index = nxt
+                    continue
+            index += 1
             continue
-        parts.append(text[start:match.end(1)].strip())
-        start = match.end()
+        if char in ".!?" and not in_quote:
+            nxt = boundary_at(index)
+            if nxt is not None:
+                end = index + 1
+                if end < length and text[end] in "\"'":
+                    end += 1
+                parts.append(text[start:end].strip())
+                start = nxt
+                index = nxt
+                continue
+        index += 1
     tail = text[start:].strip()
     if tail:
         parts.append(tail)
-    return parts or [text.strip()]
+    return [part for part in parts if part] or [text.strip()]
 
 
 def pack_words(text: str, limit: int = BODY_LIMIT) -> list[str]:
@@ -480,6 +641,8 @@ def condense(text: str) -> tuple[str, str]:
     sentences = [part for part in split_sentences(text) if part]
     if not sentences:
         return "", ""
+    usable = [part for part in sentences if starts_clean(part)]
+    sentences = usable or sentences
     lead = sentences[0]
     if words(lead) > 36 or len(sentences) == 1:
         return lead, ""
@@ -540,18 +703,33 @@ def date_number(text: str, match: re.Match[str]) -> bool:
     return False
 
 
-def caption_for(text: str, token: str) -> str:
-    for sentence in split_sentences(text):
-        if token not in sentence:
-            continue
-        if words(sentence) <= 18:
-            return sentence
-        at = sentence.find(token)
-        before = sentence[:at].split()
-        after = sentence[at + len(token) :].split()
-        caption = " ".join(before[-5:] + [token] + after[:6])
-        return re.sub(r"\s+([,.;:])", r"\1", caption).strip(" ,;.")
-    return ""
+def tidy(text: str) -> str:
+    return re.sub(r"\s+([,.;:])", r"\1", text).strip(" ,;")
+
+
+def caption_for(sentence: str, token: str) -> str:
+    sentence = sentence.strip()
+    if token not in sentence:
+        return ""
+    if words(sentence) <= 18 and starts_clean(sentence):
+        return tidy(sentence).rstrip(".")
+    chunks = re.split(r"(?<=[,;])\s+", sentence)
+    index = next((i for i, chunk in enumerate(chunks) if token in chunk), 0)
+    start = index
+    while start > 0 and (
+        not starts_clean(chunks[start]) or words(chunks[start]) < 4
+    ):
+        start -= 1
+    phrase = tidy(" ".join(chunks[start : index + 1]))
+    if not starts_clean(phrase) or token not in phrase:
+        phrase = tidy(sentence)
+    if words(phrase) > 18 and starts_clean(phrase):
+        phrase = tidy(chunks[start])
+        if token not in phrase:
+            phrase = tidy(sentence)
+    if re.search(r"\b(and|or|but|than|then|with|to)$", phrase, re.I):
+        phrase = tidy(sentence)
+    return phrase.rstrip(".")
 
 
 def quote_in(text: str) -> dict | None:
@@ -573,20 +751,45 @@ def quote_in(text: str) -> dict | None:
     return {"type": "quote", "text": match.group(1), "by": by}
 
 
-def number_in(text: str) -> dict | None:
-    best = None
-    best_score = 0
-    for match in FIGURE.finditer(text):
-        if date_number(text, match):
+def salient_figures(sentence: str) -> list[str]:
+    found = []
+    for match in FIGURE.finditer(sentence):
+        if date_number(sentence, match):
             continue
         token = match.group(0).strip()
-        if token not in text:
+        if figure_score(token) >= 3 and token in sentence:
+            found.append(token)
+    return found
+
+
+def best_figure(sentence: str) -> str | None:
+    figures = salient_figures(sentence)
+    if not figures:
+        return None
+    return max(figures, key=figure_score)
+
+
+def number_in(text: str) -> dict | None:
+    sentences = [part for part in split_sentences(text) if part]
+    ranked = []
+    for index, sentence in enumerate(sentences):
+        if re.search(r"\bintraday\b", sentence, re.I):
             continue
-        score = figure_score(token)
-        if score > best_score or (score == best_score and best and len(token) > len(best["figure"])):
-            best_score = score
-            best = {"type": "number", "figure": token, "caption": caption_for(text, token)}
-    return best
+        token = best_figure(sentence)
+        if token:
+            ranked.append((figure_score(token), -words(sentence), index, token, sentence))
+    if not ranked:
+        for index, sentence in enumerate(sentences):
+            token = best_figure(sentence)
+            if token:
+                ranked.append((figure_score(token), -words(sentence), index, token, sentence))
+    if not ranked:
+        return None
+    _score, _length, _index, token, sentence = max(ranked)
+    caption = caption_for(sentence, token)
+    if not caption or not starts_clean(caption) or token not in caption:
+        return None
+    return {"type": "number", "figure": token, "caption": caption}
 
 
 def anchor_for(texts: list[str]) -> dict | None:
@@ -651,10 +854,19 @@ def agenda_rows(items: list[dict]) -> list[dict]:
         else:
             when = ""
             rest = text
-        lead, detail = condense(rest)
-        if words(lead) <= 4 and detail:
-            lead = f"{lead} {detail}"
-        rows.append({"when": when, "what": lead or rest, "links": item["links"], "source": text})
+        sentences = []
+        for part in split_sentences(rest):
+            tokens = re.findall(r"[A-Za-z0-9@]+", part)
+            if tokens and tokens[0].lower() in {"claimed", "rumour", "rumor", "later", "official", "unconfirmed"} and len(tokens) <= 2:
+                continue
+            if starts_clean(part):
+                sentences.append(part)
+        what = sentences[0] if sentences else rest
+        if what.lower().startswith("official ") and "@" in what:
+            # Keep the word only when the source sentence itself starts with it.
+            if not rest.lower().startswith("official "):
+                what = what[9:]
+        rows.append({"when": when, "what": what, "links": item["links"], "source": text})
     return rows
 
 
@@ -666,8 +878,7 @@ def build_sections(sections: list[dict], story_max: int, list_max: int, agenda_m
             label = beat_label(beat)
             if not label:
                 continue
-            pieces = label.split()
-            labels.append(label if len(pieces) <= 12 else " ".join(pieces[:12]))
+            labels.append(split_sentences(label)[0])
         labels = labels[:4]
         mode = section_mode(section["title"])
         items: list[dict] = []
@@ -744,9 +955,9 @@ def plan(meta: dict[str, str], body: str) -> list[dict]:
     def assemble(story_max: int, list_max: int, agenda_max: int, dividers: bool) -> list[dict]:
         return [cover, *build_sections(sections, story_max, list_max, agenda_max, dividers)]
 
-    slides = assemble(3, 5, 8, True)
+    slides = assemble(3, 5, 5, True)
     if len(slides) > 20:
-        slides = assemble(3, 6, 8, True)
+        slides = assemble(3, 6, 5, True)
     if len(slides) > 99:
         fail(f"{meta['date']} plans {len(slides)} slides")
     return slides
@@ -863,6 +1074,29 @@ def document(slides: list[dict], single: int | None = None) -> str:
     )
 
 
+def assert_footer_clear(page, label: str) -> None:
+    offenders = page.evaluate(
+        """() => {
+          const footer = document.querySelector('.footer');
+          const pad = document.querySelector('.pad');
+          if (!footer || !pad) return ['missing footer'];
+          const limit = footer.getBoundingClientRect().top;
+          const bad = [];
+          const nodes = [pad, ...pad.querySelectorAll('*')];
+          for (const el of nodes) {
+            const rect = el.getBoundingClientRect();
+            if (rect.width < 1 || rect.height < 1) continue;
+            if (rect.bottom > limit + 0.5) {
+              bad.push((el.className || el.tagName) + ' bottom ' + Math.round(rect.bottom) + ' > ' + Math.round(limit));
+            }
+          }
+          return bad.slice(0, 6);
+        }"""
+    )
+    if offenders:
+        fail(f"{label} crosses the footer rule: {offenders}")
+
+
 def chrome_path() -> str:
     if Path(CHROME).is_file():
         return CHROME
@@ -888,6 +1122,7 @@ def render_deck(md_path: Path, pdf_path: Path, png_dir: Path, browser) -> tuple[
             html_path.write_text(document(slides, number), encoding="utf-8")
             page.goto(html_path.as_uri(), wait_until="networkidle")
             page.evaluate("() => document.fonts.ready")
+            assert_footer_clear(page, f"{md_path.stem} slide {number}")
             target = png_dir / f"slide-{number:02d}.png"
             page.screenshot(path=str(target), full_page=False, type="png")
             html_path.unlink()

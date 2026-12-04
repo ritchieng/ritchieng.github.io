@@ -865,6 +865,36 @@ class SiteContractTest(unittest.TestCase):
         self.assertNotIn("#00ff88", brief)
         self.assertIn("python3 scripts/build_insights.py", brief)
 
+    def test_deck_lines_start_on_sentences(self):
+        import sys
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_deck import parse_front_matter, plan, starts_clean
+
+        dangling = re.compile(r"\b(and|or|but|than|then|with|to)$", re.I)
+        for path in sorted((ROOT / "insights" / "digests").glob("????-??-??.md")):
+            meta, body = parse_front_matter(path)
+            for index, slide in enumerate(plan(meta, body), 1):
+                if slide["kind"] == "content":
+                    for item in slide["items"]:
+                        if item["lead"]:
+                            self.assertTrue(
+                                starts_clean(item["lead"]),
+                                f"{path.stem} slide {index} lead starts mid-sentence: {item['lead'][:80]}",
+                            )
+                    anchor = slide.get("anchor")
+                    if anchor and anchor.get("type") == "number":
+                        caption = anchor["caption"]
+                        self.assertTrue(starts_clean(caption), f"{path.stem} slide {index} caption: {caption}")
+                        self.assertIn(anchor["figure"], caption, path.stem)
+                        self.assertIsNone(dangling.search(caption), caption)
+                if slide["kind"] == "agenda":
+                    for row in slide["rows"]:
+                        self.assertTrue(
+                            starts_clean(row["what"]),
+                            f"{path.stem} slide {index} row starts mid-sentence: {row['when']} | {row['what'][:80]}",
+                        )
+
 
 def pdf_page_text(pdf: Path, index: int) -> str:
     from pypdf import PdfReader
