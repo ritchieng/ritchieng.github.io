@@ -1,10 +1,10 @@
-# Slide deck brief
+# Slide deck
 
-Use this when a Grok bot builds a weekly insights deck.
+`python3 scripts/build_insights.py` draws every deck from the markdown in this folder. You do not export a PDF by hand.
 
-The page is 16:9. Save one PDF as `insights/digests/YYYY-MM-DD.pdf`, next to the matching markdown file.
+Each file `YYYY-MM-DD.md` becomes a 16:9 PDF at `YYYY-MM-DD.pdf`, plus the slide images on the public page. The page is 1280 by 720 CSS pixels. The saved PNG is 2880 by 1620.
 
-Keep the orange deck:
+Palette:
 
 - Background `#0e1014`
 - Text `#f3f0e8`
@@ -12,8 +12,10 @@ Keep the orange deck:
 - Accent `#e8a54b`
 - Second colour `#7eb8b0`
 
-Every slide leaves the bottom 32pt empty. The build stamps `Ritchie Ng` in gold and `ritchieng.com` in the second colour on that band, and links the stamp to https://www.ritchieng.com/. Do not draw a second footer.
+Type is IBM Plex Sans for the words and IBM Plex Mono for the labels. Both faces live in `fonts/deck/` under the SIL Open Font License. Nothing is loaded from the network.
 
-No COVERAGE slide. No collection log and no post-count line in the footer.
+Every slide draws its own footer. A hairline sits above it. The left side is `Ritchie Ng` in `#e8a54b`. The centre is the page count, `N / M`. The right side is `ritchieng.com` in `#7eb8b0`, a link to https://www.ritchieng.com/. There is no second footer, no walk stats, and no COVERAGE slide.
 
-Use a mono face when one is available. Do not invent a credential or a job title. The name on the slide is Ritchie Ng.
+The deck opens with the date, the window, and the teaser. Each of the four sections gets a divider, then one idea per slide. Long sections continue on the next slide instead of shrinking the type. Source handles sit on one line. A repeated handle is one link, written `@KobeissiLetter x3`.
+
+Do not invent a credential or a job title. The name on the slide is Ritchie Ng.

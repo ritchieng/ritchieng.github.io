@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Build the Insights archive from insights/digests.
 
-Each digest is a dated markdown file plus a PDF. This writes the index,
-one page per digest, copies the PDF, and refreshes the sitemap and the
-insights section of llms-full.txt.
+Each digest is a dated markdown file. This draws the deck, writes the
+index and one slide page, and refreshes the sitemap and llms-full.txt.
 """
 
 from __future__ import annotations
@@ -12,12 +11,11 @@ import html
 import json
 import re
 import shutil
-import struct
-import subprocess
 import sys
-import tempfile
-import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_deck import launch, render_deck
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGESTS = ROOT / "insights" / "digests"
@@ -38,7 +36,6 @@ BANNED_PHRASES = (
     "referenced_tweets",
     "saved pages",
 )
-BAR_PT = 32.0
 
 
 def fail(message: str) -> None:
@@ -100,9 +97,6 @@ def load_digests() -> list[dict]:
                 fail(f"{path.name} is missing {key}")
         if meta["date"] != path.stem:
             fail(f"{path.name} date is {meta['date']}, expected {path.stem}")
-        pdf = path.with_suffix(".pdf")
-        if not pdf.is_file():
-            fail(f"{path.name} needs {pdf.name} in the same folder")
         teaser = meta["teaser"]
         if not 50 <= len(teaser) <= 160:
             fail(f"{path.name} teaser must be 50 to 160 characters (got {len(teaser)})")
@@ -113,159 +107,13 @@ def load_digests() -> list[dict]:
                 "title": meta["title"],
                 "window": meta["window"],
                 "teaser": teaser,
-                "pdf": pdf,
+                "markdown": path,
             }
         )
     if not found:
         fail("no digests in insights/digests/")
     found.sort(key=lambda item: item["date"], reverse=True)
     return found
-
-
-def pdf_contains(data: bytes, needle: bytes) -> bool:
-    if needle in data:
-        return True
-    for match in re.finditer(rb"stream\r?\n", data):
-        raw = data[match.end() : data.find(b"endstream", match.end())]
-        if raw.endswith(b"\n"):
-            raw = raw[:-1]
-        if raw.endswith(b"\r"):
-            raw = raw[:-1]
-        try:
-            if needle in zlib.decompress(raw):
-                return True
-        except zlib.error:
-            continue
-    return False
-
-
-def media_box(data: bytes) -> tuple[float, float]:
-    match = re.search(rb"/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]", data)
-    if not match:
-        fail("PDF MediaBox is not a 16:9 page from the origin")
-    width, height = float(match.group(1)), float(match.group(2))
-    if abs((width / height) - (16 / 9)) > 0.02:
-        fail(f"PDF page is {width:.1f} by {height:.1f}, expected 16:9")
-    return width, height
-
-
-def page_count(data: bytes) -> int:
-    count = len(re.findall(rb"/Type\s*/Page(?!s)", data))
-    if count < 1:
-        fail("PDF has no pages")
-    if count > 99:
-        fail(f"PDF has {count} pages; the viewer names slides up to 99")
-    return count
-
-
-def run_gs(args: list[str]) -> None:
-    if shutil.which("gs") is None:
-        fail("ghostscript (gs) is required to build the slide decks")
-    completed = subprocess.run(["gs", *args], capture_output=True, text=True)
-    if completed.returncode != 0:
-        fail(completed.stderr.strip() or "ghostscript failed")
-
-
-def stamp_pdf(source: bytes, dest: Path, pages: int, width: float, height: float) -> None:
-    bar = BAR_PT * (height / 540.0)
-    baseline = bar * 0.55
-    program = f"""
-/slidecount {pages} def
-/slidepage 0 def
-/brandlabel {{
-  /full 20 string def
-  /a slidepage 4 string cvs def
-  /b slidecount 4 string cvs def
-  full 0 a putinterval
-  full a length ( / ) putinterval
-  full a length 3 add b putinterval
-  full 0 a length 3 add b length add getinterval
-}} def
-/drawbrand {{
-  /slidepage slidepage 1 add def
-  gsave
-  0.054902 0.062745 0.078431 setrgbcolor
-  0 0 {width:.3f} {bar:.3f} rectfill
-  0.909804 0.647059 0.294118 setrgbcolor
-  0 {bar - 0.8:.3f} {width:.3f} 0.8 rectfill
-  /Helvetica-Bold findfont 8 scalefont setfont
-  0.909804 0.647059 0.294118 setrgbcolor
-  18 {baseline:.3f} moveto
-  (Ritchie Ng) show
-  8 0 rmoveto
-  /Helvetica findfont 8 scalefont setfont
-  0.494118 0.721569 0.690196 setrgbcolor
-  (ritchieng.com) show
-  0.607843 0.588235 0.54902 setrgbcolor
-  /Helvetica findfont 8 scalefont setfont
-  brandlabel
-  dup stringwidth pop
-  {width - 18:.3f} exch sub {baseline:.3f} moveto
-  show
-  grestore
-  [ /Rect [16 6 190 {bar - 6:.3f}]
-    /Border [0 0 0]
-    /Action << /Subtype /URI /URI (https://www.ritchieng.com/) >>
-    /Subtype /Link
-    /ANN pdfmark
-}} def
-<< /EndPage {{
-  exch pop
-  2 ne {{ drawbrand true }} {{ false }} ifelse
-}} bind >> setpagedevice
-"""
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp)
-        raw = folder / "in.pdf"
-        program_path = folder / "stamp.ps"
-        raw.write_bytes(source)
-        program_path.write_text(program, encoding="ascii")
-        run_gs(
-            [
-                "-q",
-                "-dSAFER",
-                "-dBATCH",
-                "-dNOPAUSE",
-                "-sDEVICE=pdfwrite",
-                "-dCompatibilityLevel=1.7",
-                f"-sOutputFile={dest}",
-                "-f",
-                str(program_path),
-                str(raw),
-            ]
-        )
-    branded = dest.read_bytes()
-    if not pdf_contains(branded, b"Ritchie Ng") or not pdf_contains(branded, b"https://www.ritchieng.com/"):
-        fail(f"{dest.name} is missing the Ritchie Ng brand")
-
-
-def png_size(data: bytes) -> tuple[int, int]:
-    if data[12:16] != b"IHDR":
-        fail("rendered slide is not a png")
-    return struct.unpack(">II", data[16:24])
-
-
-def render_slides(pdf: Path, dest: Path, pages: int) -> tuple[int, int]:
-    # 216 dpi is 2880x1620, enough for a retina fullscreen. PNG keeps the type sharp.
-    run_gs(
-        [
-            "-q",
-            "-dSAFER",
-            "-dBATCH",
-            "-dNOPAUSE",
-            "-sDEVICE=png16m",
-            "-dTextAlphaBits=4",
-            "-dGraphicsAlphaBits=4",
-            "-r216",
-            f"-sOutputFile={dest / 'slide-%02d.png'}",
-            str(pdf),
-        ]
-    )
-    slides = sorted(dest.glob("slide-*.png"))
-    numbers = [int(path.stem.split("-")[1]) for path in slides]
-    if numbers != list(range(1, pages + 1)):
-        fail(f"{pdf.parent.name} rendered {numbers}, expected 1..{pages}")
-    return png_size(slides[0].read_bytes())
 
 
 def nav(current: str | None) -> str:
@@ -504,21 +352,26 @@ def main() -> None:
     index_html = render_index(digests, index_plain)
     (ROOT / "insights" / "index.html").write_text(index_html, encoding="utf-8")
     page_plain: list[list[str]] = []
-    for digest in digests:
-        plain: list[str] = []
-        target = ROOT / "insights" / digest["date"]
-        target.mkdir(parents=True)
-        source = digest["pdf"].read_bytes()
-        pages = page_count(source)
-        width, height = media_box(source)
-        stamped = target / "slides.pdf"
-        stamp_pdf(source, stamped, pages, width, height)
-        image_w, image_h = render_slides(stamped, target, pages)
-        (target / "index.html").write_text(
-            render_digest(digest, plain, pages, image_w, image_h),
-            encoding="utf-8",
-        )
-        page_plain.append(plain)
+    manager, browser = launch()
+    try:
+        for digest in digests:
+            plain: list[str] = []
+            target = ROOT / "insights" / digest["date"]
+            target.mkdir(parents=True)
+            pages, image_w, image_h = render_deck(
+                digest["markdown"],
+                digest["markdown"].with_suffix(".pdf"),
+                target,
+                browser,
+            )
+            (target / "index.html").write_text(
+                render_digest(digest, plain, pages, image_w, image_h),
+                encoding="utf-8",
+            )
+            page_plain.append(plain)
+    finally:
+        browser.close()
+        manager.stop()
     write_sitemap(digests)
     write_llms_full(digests, index_plain, page_plain)
 

@@ -8,7 +8,6 @@ import json
 import re
 import struct
 import subprocess
-import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 import zlib
@@ -610,7 +609,10 @@ class SiteContractTest(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "static.yml").read_text(encoding="utf-8")
         check_at = workflow.index("python3 tests/test_site.py")
         assemble_at = workflow.index("./scripts/assemble.sh")
-        self.assertLess(workflow.index("ghostscript"), check_at)
+        self.assertNotIn("ghostscript", workflow)
+        self.assertLess(workflow.index("google-chrome-stable_157.0.8103.50"), check_at)
+        self.assertLess(workflow.index("playwright==1.65.3"), check_at)
+        self.assertLess(workflow.index("pypdf==7.2.0"), check_at)
         upload_at = workflow.index("path: _site")
         deploy_at = workflow.index("actions/deploy-pages")
         self.assertLess(check_at, assemble_at)
@@ -823,13 +825,15 @@ class SiteContractTest(unittest.TestCase):
             published = pdf.read_bytes()
             self.assertTrue(published.startswith(b"%PDF-"), pdf)
             source_pdf = (ROOT / "insights" / "digests" / f"{slug}.pdf").read_bytes()
-            self.assertTrue(pdf_contains(source_pdf, b"0.909804 0.647059 0.294118"), slug)
-            gold, terminal_green = slide_accent_counts(pdf)
-            self.assertGreaterEqual(gold, 200, slug)
-            self.assertEqual(terminal_green, 0, slug)
-            self.assertTrue(pdf_contains(published, b"Ritchie Ng"), slug)
+            self.assertEqual(source_pdf, published, slug)
             self.assertTrue(pdf_contains(published, b"https://www.ritchieng.com/"), slug)
-            self.assertFalse(pdf_contains(source_pdf, b"https://www.ritchieng.com/"), slug)
+            self.assertFalse(pdf_contains(published, b"COVERAGE"), slug)
+            self.assertNotIn(b"ghostscript", published)
+            first = pdf_page_text(pdf, 0)
+            self.assertIn("Ritchie Ng", first, slug)
+            self.assertIn("ritchieng.com", first, slug)
+            self.assertIn("1 / ", first, slug)
+            self.assertIn(ORIGIN + "/", pdf_page_links(pdf, 0), slug)
         script = (ROOT / "js" / "insights.js").read_text(encoding="utf-8")
         self.assertIn("var BATCH = 12;", script)
         self.assertIn("IntersectionObserver", script)
@@ -848,61 +852,36 @@ class SiteContractTest(unittest.TestCase):
         self.assertNotIn(".digest-kicker", css)
         self.assertNotIn("Download PDF", css)
         builder = (ROOT / "scripts" / "build_insights.py").read_text(encoding="utf-8")
-        self.assertIn("0.909804 0.647059 0.294118", builder)
-        self.assertNotIn("0.533333", builder)
+        deck = (ROOT / "scripts" / "build_deck.py").read_text(encoding="utf-8")
+        self.assertIn("render_deck", builder)
+        self.assertNotIn("stamp_pdf", builder)
+        self.assertNotIn("ghostscript", builder)
+        self.assertNotIn("ghostscript", deck)
+        for token in ("#e8a54b", "#7eb8b0", "#0e1014", "Ritchie Ng", "https://www.ritchieng.com"):
+            self.assertIn(token, deck)
         brief = (ROOT / "insights" / "digests" / "SLIDES.md").read_text(encoding="utf-8")
         for token in ("#0e1014", "#e8a54b", "#7eb8b0", "Ritchie Ng", "https://www.ritchieng.com/"):
             self.assertIn(token, brief)
         self.assertNotIn("#00ff88", brief)
+        self.assertIn("python3 scripts/build_insights.py", brief)
 
 
-def slide_accent_counts(pdf: Path) -> tuple[int, int]:
-    """Gold accent pixels and terminal-green pixels on the first page."""
-    with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "page.ppm"
-        subprocess.run(
-            [
-                "gs",
-                "-q",
-                "-dSAFER",
-                "-dBATCH",
-                "-dNOPAUSE",
-                "-sDEVICE=ppmraw",
-                "-r24",
-                "-dFirstPage=1",
-                "-dLastPage=1",
-                f"-sOutputFile={out}",
-                str(pdf),
-            ],
-            check=True,
-            capture_output=True,
-        )
-        data = out.read_bytes()
-    if not data.startswith(b"P6\n"):
-        raise AssertionError(f"{pdf} did not render to a PPM")
-    index = 3
-    tokens = []
-    while len(tokens) < 3:
-        if data[index : index + 1] == b"#":
-            index = data.find(b"\n", index) + 1
-            continue
-        start = index
-        while data[index : index + 1] not in (b" ", b"\n", b"\t"):
-            index += 1
-        tokens.append(data[start:index])
-        while data[index : index + 1] in (b" ", b"\n", b"\t"):
-            index += 1
-    width, height = int(tokens[0]), int(tokens[1])
-    pixels = data[index:]
-    gold = 0
-    terminal_green = 0
-    for offset in range(0, width * height * 3, 3):
-        red, green, blue = pixels[offset], pixels[offset + 1], pixels[offset + 2]
-        if red >= 190 and 120 <= green <= 200 and blue <= 120 and red > green + 20:
-            gold += 1
-        if red <= 40 and green >= 180 and 80 <= blue <= 190 and green >= red + 100:
-            terminal_green += 1
-    return gold, terminal_green
+def pdf_page_text(pdf: Path, index: int) -> str:
+    from pypdf import PdfReader
+
+    return PdfReader(str(pdf)).pages[index].extract_text() or ""
+
+
+def pdf_page_links(pdf: Path, index: int) -> set[str]:
+    from pypdf import PdfReader
+
+    page = PdfReader(str(pdf)).pages[index]
+    found = set()
+    for annot in page.get("/Annots") or []:
+        action = annot.get_object().get("/A")
+        if action and action.get("/URI"):
+            found.add(str(action.get("/URI")))
+    return found
 
 
 def png_size(data: bytes) -> tuple[int, int]:
