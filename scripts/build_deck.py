@@ -16,7 +16,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT_DIR = ROOT / "fonts" / "deck"
-CHROME = "/usr/bin/google-chrome"
 ORIGIN = "https://www.ritchieng.com"
 BODY_LIMIT = 40
 SLIDE_W = 1280
@@ -1097,15 +1096,6 @@ def assert_footer_clear(page, label: str) -> None:
         fail(f"{label} crosses the footer rule: {offenders}")
 
 
-def chrome_path() -> str:
-    if Path(CHROME).is_file():
-        return CHROME
-    found = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
-    if not found:
-        fail("google-chrome is not installed")
-    return found
-
-
 def render_deck(md_path: Path, pdf_path: Path, png_dir: Path, browser) -> tuple[int, int, int]:
     meta, body = parse_front_matter(md_path)
     slides = plan(meta, body)
@@ -1156,8 +1146,9 @@ def launch():
     from playwright.sync_api import sync_playwright
 
     manager = sync_playwright().start()
+    # Playwright's own Chromium, pinned by the playwright package. Do not use the
+    # runner's Chrome: its version moves and a pinned .deb can refuse to downgrade.
     browser = manager.chromium.launch(
-        executable_path=chrome_path(),
         headless=True,
         args=["--no-sandbox", "--disable-dev-shm-usage", "--font-render-hinting=none"],
     )

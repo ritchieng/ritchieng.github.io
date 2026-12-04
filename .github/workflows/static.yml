@@ -30,13 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Chrome and Playwright
+        uses: actions/checkout@v6
+      - name: Install Playwright Chromium
         run: |
-          curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_157.0.8103.50-1_amd64.deb
-          sudo apt-get update
-          sudo apt-get install -y /tmp/chrome.deb
           python3 -m pip install playwright==1.65.3 pypdf==7.2.0
+          python3 -m playwright install --with-deps chromium
       - name: Check site
         run: python3 tests/test_site.py
       - name: Assemble site
