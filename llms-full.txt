@@ -26,6 +26,8 @@ In parallel, he is a Visiting Research Scholar at the National University of Sin
 
 He holds a postgraduate degree from Imperial College London and an undergraduate degree from the National University of Singapore (NUS).
 
-Created "The Incredible PyTorch", one of the world's first and largest PyTorch resource repositories, alongside open-source guides under "Deep Learning Wizard".
+He created "The Incredible PyTorch", one of the world's first and largest PyTorch resource repositories, alongside open-source guides under "Deep Learning Wizard".
 
-Collaborated with Facebook and Google to deliver a deep learning course for the African Institute for Mathematical Sciences (AIMS) African Master's in Machine Intelligence (AMMI) in Kigali, Rwanda.
+He collaborated with Facebook and Google to deliver a deep learning course for the African Institute for Mathematical Sciences (AIMS) African Master's in Machine Intelligence (AMMI) in Kigali, Rwanda.
+
+He has lived, studied, and worked in London, Milan, Chicago, Seoul, Singapore, and Sydney.

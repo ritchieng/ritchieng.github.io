@@ -73,6 +73,7 @@ ABOUT_FACTS = (
     "The Incredible PyTorch",
     "Deep Learning Wizard",
     "African Institute for Mathematical Sciences",
+    "lived, studied, and worked in London, Milan, Chicago, Seoul, Singapore, and Sydney",
     "bat industry.md",
     "bat academia.md",
     "bat education.md",
@@ -216,14 +217,16 @@ class SiteContractTest(unittest.TestCase):
             self.assertIn('<html lang="en">', text, path)
             self.assertEqual(doc.errors, [], path)
             self.assertEqual(len(doc.ids), len(set(doc.ids)), path)
+            self.assertEqual(text.count('<script src="/js/field.js" defer></script>'), 1, path)
             scripts = re.findall(r"<script\b([^>]*)>", text, flags=re.I)
-            for attrs in scripts:
+            others = [attrs for attrs in scripts if 'src="/js/field.js"' not in attrs]
+            for attrs in others:
                 self.assertIn('type="application/ld+json"', attrs, path)
                 self.assertNotIn("src=", attrs.lower(), path)
             if path.name == "404.html":
-                self.assertEqual(scripts, [], path)
+                self.assertEqual(others, [], path)
             else:
-                self.assertEqual(len(scripts), 1, path)
+                self.assertEqual(len(others), 1, path)
             self.assertNotIn("<base", text.lower(), path)
             self.assertLess(text.find("charset"), 512, path)
 
@@ -236,6 +239,44 @@ class SiteContractTest(unittest.TestCase):
             self.assertEqual(len(doc.h1), 1, path)
             self.assertIn('href="#main"', text, path)
             self.assertEqual(doc.nav_hrefs, ["/", "/about/"], path)
+            self.assertNotIn("generated agentically", text, path)
+            self.assertNotIn("colophon", text, path)
+            self.assertEqual(text.count('class="field-note"'), 1, path)
+            note_at = text.find('<div class="field-note">')
+            note = text[note_at:text.find("</div>\n  </div>", note_at)]
+            self.assertIn("<span>background equation</span><span>ML-KEM</span>", note, path)
+            self.assertIn("R sub q = Z sub q[X] / (X to the n + 1)", note, path)
+            self.assertEqual(note.count('class="field-eq"'), 1, path)
+            self.assertEqual(note.count('<math display="block"'), 3, path)
+            self.assertEqual(note.count('stretchy="false"'), 2, path)
+            self.assertLess(note.find("<mi>t</mi>"), note.find("<msub><mi>R</mi><mi>q</mi></msub>"), path)
+            self.assertLess(
+                note.find("<msub><mi>R</mi><mi>q</mi></msub>"),
+                note.find('<mi mathvariant="normal">ek</mi>'),
+                path,
+            )
+            self.assertIn("<mo>∈</mo>", note, path)
+            self.assertIn("<msubsup><mi>R</mi><mi>q</mi><mi>k</mi></msubsup>", note, path)
+            self.assertIn("<mfrac>", note, path)
+            self.assertIn('<mi mathvariant="normal">ℤ</mi>', note, path)
+            self.assertIn("<msup><mi>X</mi><mi>n</mi></msup>", note, path)
+            self.assertIn('<mi mathvariant="normal">seed</mi>', note, path)
+            self.assertNotIn("<mtext>", note, path)
+            self.assertIn(
+                ">n = 256, q = 3329, k = 2, 3, or 4.</span><span>A lattice point plus a small error.</span></div>",
+                note,
+                path,
+            )
+            self.assertNotIn("field-eqs", note, path)
+            self.assertNotIn("field-row", note, path)
+            self.assertNotIn("(mod q)", note, path)
+            self.assertNotIn("module-LWE", note, path)
+            self.assertNotIn("PQXDH", note, path)
+            self.assertNotIn("Signal", note, path)
+            self.assertNotIn("<p", note, path)
+            self.assertNotIn("dx/dt", text, path)
+            self.assertNotIn("mathjax", text.lower(), path)
+            self.assertLess(text.find("</main>"), note_at, path)
 
     def test_current_page_is_marked(self):
         home = self.docs[ROOT / "index.html"]
@@ -346,7 +387,8 @@ class SiteContractTest(unittest.TestCase):
             )
             policy = csp_meta["content"]
             self.assertIn("default-src 'self'", policy)
-            self.assertIn("script-src 'none'", policy)
+            self.assertIn("script-src 'self'", policy)
+            self.assertNotIn("script-src 'none'", policy)
             self.assertNotIn("unsafe-inline", policy)
             self.assertNotIn("unsafe-eval", policy)
             icons = [item for item in doc.links if item.get("rel") == "icon"]
@@ -397,6 +439,67 @@ class SiteContractTest(unittest.TestCase):
         self.assertIn("min-height: 44px", mobile)
         self.assertIn("color-scheme: dark", css)
         self.assertIn("Fira Code", css)
+        self.assertNotIn("bg.svg", css)
+        self.assertNotIn("field-drift", css)
+        self.assertNotIn("background-attachment: fixed", css)
+        self.assertIn(
+            ".field {\n"
+            "  position: fixed;\n"
+            "  z-index: -1;\n"
+            "  inset: 0;\n",
+            css,
+        )
+        reduced = css.split("@media (prefers-reduced-motion: reduce)", 1)[1]
+        self.assertIn(".cursor", reduced)
+        self.assertIn("animation: none", reduced)
+        self.assertIn("rgba(16, 18, 22, 0.74) 15%", css)
+        self.assertIn("rgba(16, 18, 22, 0.74) 85%", css)
+        self.assertNotIn(".field-note::before", css)
+        self.assertIn(".field-kicker {\n  display: flex;\n", css)
+        self.assertIn("color: var(--text)", css)
+        self.assertIn("color: var(--command)", css)
+        self.assertIn("color: var(--muted)", css)
+        self.assertNotIn("#b7bdc7", css)
+        self.assertNotIn("#d5e38a", css)
+        self.assertNotIn("font-size: 1em", css)
+        self.assertIn("text-align: center", css)
+        self.assertIn(
+            ".field-caption {\n"
+            "  color: var(--muted);\n"
+            "  font-family: inherit;\n"
+            "  font-size: 0.9rem;\n"
+            "  font-weight: 400;\n"
+            "  line-height: 1.55;\n"
+            "  text-align: center;\n"
+            "}",
+            css,
+        )
+        self.assertIn(".field-caption span {\n  display: block;\n  text-wrap: balance;\n}", css)
+        self.assertIn(
+            ".field-eq {\n"
+            "  display: flex;\n"
+            "  flex-wrap: wrap;\n"
+            "  justify-content: center;\n",
+            css,
+        )
+        math_css = css.split(".field-note math {", 1)[1].split("}", 1)[0]
+        self.assertIn("display: block;", math_css)
+        self.assertIn("width: fit-content;", math_css)
+        self.assertIn("margin: 0;", math_css)
+        self.assertIn("font-size: 1rem;", math_css)
+        self.assertNotIn("font-family", math_css)
+        self.assertIn(".field-note math {\n    font-size: 0.9rem;\n  }", mobile)
+        self.assertNotIn(".field-eqs", css)
+        field = (ROOT / "js" / "field.js").read_text(encoding="utf-8")
+        self.assertIn("t = As + e", field)
+        self.assertIn("ERR = 8", field)
+        self.assertIn("rgba(217, 249, 157, 0.59)", field)
+        self.assertNotIn("rgba(217, 249, 157, 0.62)", field)
+        self.assertIn("prefers-reduced-motion", field)
+        self.assertNotIn("eval(", field)
+        self.assertNotIn("fetch(", field)
+        self.assertNotIn("three", field.lower())
+        self.assertLess(len(field.encode()), 6_000, len(field.encode()))
         data = FONT.read_bytes()
         self.assertTrue(data.startswith(b"wOF2"), "font is not woff2")
         self.assertGreater(len(data), 10_000)
@@ -404,7 +507,7 @@ class SiteContractTest(unittest.TestCase):
         license_text = (ROOT / "fonts" / "OFL.txt").read_text(encoding="utf-8")
         self.assertIn("SIL Open Font License", license_text)
         payload = len(data) + len(css.encode()) + (ROOT / "index.html").stat().st_size
-        payload += (ROOT / "favicon.svg").stat().st_size
+        payload += (ROOT / "favicon.svg").stat().st_size + (ROOT / "js" / "field.js").stat().st_size
         self.assertLess(payload, 90_000, payload)
 
     def test_no_third_party_runtime_and_no_dead_blog(self):
@@ -464,6 +567,7 @@ class SiteContractTest(unittest.TestCase):
             "index.html",
             "404.html",
             "favicon.svg",
+            "js/field.js",
             "robots.txt",
             "sitemap.xml",
             "llms.txt",
@@ -513,6 +617,10 @@ class SiteContractTest(unittest.TestCase):
         )
         self.assertNotIn("CEO", home_person["jobTitle"])
         self.assertNotIn("Chief Executive Officer", json.dumps(home_person))
+        self.assertNotIn("dx/dt", home_person["description"])
+        self.assertNotIn("b = As", home_person["description"])
+        self.assertNotIn("t = As", home_person["description"])
+        self.assertNotIn("PQXDH", home_person["description"])
         same_as = set(home_person["sameAs"])
         socials = {
             item["href"]
