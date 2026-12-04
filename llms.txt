@@ -10,6 +10,7 @@ His title is CEO Technical Advisor and Distinguished AI Scientist at Commonwealt
 
 - [Home](/): What he builds, and the profile links.
 - [About](/about/): Current roles, earlier roles, research, education, and selected work.
+- [Insights](/insights/): Weekly notes from his X timeline.
 
 ## Identity
 
@@ -19,4 +20,4 @@ His title is CEO Technical Advisor and Distinguished AI Scientist at Commonwealt
 
 ## Text
 
-- [Complete text](/llms-full.txt): Home and about copy, without the terminal chrome.
+- [Complete text](/llms-full.txt): Home, about, and insights copy, without the terminal chrome.

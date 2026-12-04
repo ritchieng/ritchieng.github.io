@@ -195,6 +195,11 @@ def resolve(page: Path, url: str) -> Path | None:
 class SiteContractTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        subprocess.run(
+            ["python3", str(ROOT / "scripts" / "build_insights.py")],
+            check=True,
+            cwd=ROOT,
+        )
         cls.pages = sorted(
             path
             for path in ROOT.rglob("*.html")
@@ -207,7 +212,10 @@ class SiteContractTest(unittest.TestCase):
             ROOT / "index.html",
             ROOT / "about" / "index.html",
             ROOT / "404.html",
+            ROOT / "insights" / "index.html",
         }
+        for path in (ROOT / "insights" / "digests").glob("????-??-??.md"):
+            expected.add(ROOT / "insights" / path.stem / "index.html")
         self.assertEqual(set(self.pages), expected)
 
     def test_documents_are_well_formed(self):
@@ -238,7 +246,7 @@ class SiteContractTest(unittest.TestCase):
             self.assertIn('<main id="main" tabindex="-1">', text, path)
             self.assertEqual(len(doc.h1), 1, path)
             self.assertIn('href="#main"', text, path)
-            self.assertEqual(doc.nav_hrefs, ["/", "/about/"], path)
+            self.assertEqual(doc.nav_hrefs, ["/", "/about/", "/insights/"], path)
             self.assertNotIn("generated agentically", text, path)
             self.assertNotIn("colophon", text, path)
             self.assertEqual(text.count('class="field-note"'), 1, path)
@@ -281,10 +289,15 @@ class SiteContractTest(unittest.TestCase):
     def test_current_page_is_marked(self):
         home = self.docs[ROOT / "index.html"]
         about = self.docs[ROOT / "about" / "index.html"]
+        insights = self.docs[ROOT / "insights" / "index.html"]
         missing = self.docs[ROOT / "404.html"]
         self.assertEqual([item["href"] for item in home.nav_current], ["/"])
         self.assertEqual([item["href"] for item in about.nav_current], ["/about/"])
+        self.assertEqual([item["href"] for item in insights.nav_current], ["/insights/"])
         self.assertEqual(missing.nav_current, [])
+        for path, doc in self.docs.items():
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", path.parent.name):
+                self.assertEqual(doc.nav_current, [], path)
         for item in home.nav_current + about.nav_current:
             self.assertEqual(item["aria-current"], "page")
 
@@ -542,7 +555,10 @@ class SiteContractTest(unittest.TestCase):
             self.assertIn(f"User-agent: {agent}\nAllow: /", robots)
         root = ET.parse(ROOT / "sitemap.xml").getroot()
         locs = {node.text for node in root.findall("sm:url/sm:loc", SITEMAP_NS)}
-        self.assertEqual(locs, {f"{ORIGIN}/", f"{ORIGIN}/about/"})
+        expected_locs = {f"{ORIGIN}/", f"{ORIGIN}/about/", f"{ORIGIN}/insights/"}
+        for path in (ROOT / "insights" / "digests").glob("????-??-??.md"):
+            expected_locs.add(f"{ORIGIN}/insights/{path.stem}/")
+        self.assertEqual(locs, expected_locs)
         svg = (ROOT / "favicon.svg").read_text(encoding="utf-8")
         self.assertIn("<svg", svg)
         self.assertNotIn("<script", svg.lower())
@@ -577,7 +593,11 @@ class SiteContractTest(unittest.TestCase):
             "css/styles.css",
             "fonts/fira-code-latin.woff2",
             "fonts/OFL.txt",
+            "insights/index.html",
         }
+        for path in (ROOT / "insights" / "digests").glob("????-??-??.md"):
+            expected.add(f"insights/{path.stem}/index.html")
+            expected.add(f"insights/{path.stem}/slides.pdf")
         found = {
             path.relative_to(site).as_posix()
             for path in site.rglob("*")
@@ -593,12 +613,18 @@ class SiteContractTest(unittest.TestCase):
         full = (ROOT / "llms-full.txt").read_text(encoding="utf-8")
         for block in home_blocks + about_blocks:
             self.assertIn(block, full)
+        for block in visible_blocks(ROOT / "insights" / "index.html"):
+            self.assertIn(block, full)
+        for path in sorted((ROOT / "insights").glob("????-??-??/index.html")):
+            for block in visible_blocks(path):
+                self.assertIn(block, full, path)
         index = (ROOT / "llms.txt").read_text(encoding="utf-8")
         self.assertTrue(index.startswith("# Ritchie Ng\n"))
         self.assertIn("\n> ", index)
         self.assertIn("Base URL: https://www.ritchieng.com\n", index)
         self.assertIn("](/):", index)
         self.assertIn("](/about/):", index)
+        self.assertIn("](/insights/):", index)
         self.assertIn("](/llms-full.txt):", index)
         self.assertIn("CEO Technical Advisor", index)
         self.assertNotIn("Chief Executive Officer", index)
@@ -642,6 +668,81 @@ class SiteContractTest(unittest.TestCase):
         for name in ("bat industry.md", "bat academia.md", "bat education.md", "bat fun_facts.md"):
             self.assertTrue(any(name in heading for heading in headings), name)
         self.assertEqual((ROOT / "index.html").read_text(encoding="utf-8").count("<h2"), 0)
+
+    def test_insights_archive(self):
+        index = (ROOT / "insights" / "index.html").read_text(encoding="utf-8")
+        order = re.findall(r'href="(/insights/\d{4}-\d{2}-\d{2}/)"', index)
+        self.assertEqual(
+            order,
+            [
+                "/insights/2026-11-30/",
+                "/insights/2026-11-23/",
+                "/insights/2026-11-16/",
+                "/insights/2026-11-09/",
+                "/insights/2026-11-02/",
+            ],
+        )
+        for window in (
+            "23-30 Nov 2026",
+            "16-23 Nov 2026",
+            "9-16 Nov 2026",
+            "2-9 Nov 2026",
+            "5 Oct-2 Nov 2026",
+        ):
+            self.assertIn(window, index)
+        self.assertIn("cat latest.md", index)
+        self.assertEqual(index.count('class="digest-latest"'), 1)
+        banned = (
+            "since_id",
+            "next_token",
+            "result_count",
+            "stopped short",
+            "Coverage notes",
+            "referenced_tweets",
+            "saved pages",
+            "21,966",
+            "5,415",
+            "3,906",
+            "4,645",
+            "3,533",
+            "\u2014",
+            "notably",
+            "delve",
+            "game-changer",
+            "landscape",
+        )
+        pages = [ROOT / "insights" / "index.html"]
+        pages.extend(sorted((ROOT / "insights").glob("????-??-??/index.html")))
+        self.assertEqual(len(pages), 6)
+        for path in pages:
+            text = path.read_text(encoding="utf-8")
+            lowered = text.lower()
+            for phrase in banned:
+                self.assertNotIn(phrase.lower(), lowered, path)
+            doc = self.docs[path]
+            description = doc.meta(name="description")
+            self.assertGreaterEqual(len(description), 50, path)
+            self.assertLessEqual(len(description), 160, path)
+            if path.name == "index.html" and path.parent.name == "insights":
+                continue
+            for heading in (
+                "What actually matters",
+                "Notable threads and accounts",
+                "Agents and research",
+                "Time-sensitive",
+            ):
+                self.assertIn(heading, text, path)
+            slug = path.parent.name
+            source = (ROOT / "insights" / "digests" / f"{slug}.md").read_text(encoding="utf-8")
+            urls = set(re.findall(r"https://x\.com/[A-Za-z0-9_]+/status/\d+", source))
+            self.assertGreater(len(urls), 10, slug)
+            for url in urls:
+                self.assertIn(url, text, f"{slug} missing {url}")
+            self.assertIn(f'/insights/{slug}/slides.pdf', text, path)
+            self.assertIn("<iframe", text, path)
+            pdf = path.parent / "slides.pdf"
+            self.assertTrue(pdf.is_file(), pdf)
+            self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"), pdf)
 
 
 def visible_blocks(path: Path) -> list[str]:
