@@ -546,6 +546,10 @@ class SiteContractTest(unittest.TestCase):
         svg = (ROOT / "favicon.svg").read_text(encoding="utf-8")
         self.assertIn("<svg", svg)
         self.assertNotIn("<script", svg.lower())
+        self.assertNotIn("<text", svg.lower())
+        self.assertIn('fill="#101216"', svg)
+        self.assertIn('stroke="#00ff88"', svg)
+        self.assertNotIn('fill="#00ccff"', svg)
 
     def test_deploy_runs_checks_first(self):
         workflow = (ROOT / ".github" / "workflows" / "static.yml").read_text(encoding="utf-8")
