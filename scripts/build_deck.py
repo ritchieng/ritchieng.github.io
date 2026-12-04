@@ -200,7 +200,83 @@ h1.sm { font-size: 28px; max-width: 24em; line-height: 1.16; }
   letter-spacing: 0.16em;
   color: #e8a54b;
 }
-.divider h1 { margin-top: 18px; font-size: 60px; max-width: none; }
+.divider h1 { margin-top: 12px; font-size: 52px; max-width: none; }
+.divider ul { margin: 28px 0 0; padding: 0; list-style: none; }
+.divider li {
+  margin-top: 12px;
+  font-size: 22px;
+  line-height: 1.3;
+  color: #f3f0e8;
+}
+.sheet .kicker::after { margin-top: 10px; }
+.sheet h1 { margin-top: 12px; font-size: 30px; line-height: 1.12; max-width: 20em; }
+.grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 32px;
+  margin-top: 16px;
+  flex: 1;
+  min-height: 0;
+}
+.grid.wide { grid-template-columns: 1fr; }
+.grid.cards { grid-template-columns: 1fr 1fr; align-items: stretch; }
+.item + .item { margin-top: 14px; }
+.lead { font-weight: 500; font-size: 18px; line-height: 1.28; }
+.detail { margin-top: 4px; font-size: 16px; line-height: 1.36; color: #f3f0e8; }
+.card {
+  border-top: 2px solid #e8a54b;
+  padding-top: 12px;
+}
+.grid, .stack, .anchor { min-width: 0; }
+.anchor {
+  border-left: 2px solid #e8a54b;
+  padding: 8px 0 8px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.figure {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  color: #e8a54b;
+}
+.figure.s { font-size: 40px; }
+.figure.m { font-size: 52px; }
+.figure.l { font-size: 68px; }
+.caption { margin-top: 14px; font-size: 16px; line-height: 1.35; color: #9b968c; overflow-wrap: anywhere; }
+.agenda-note { margin-top: 14px; color: #9b968c; }
+.pull { font-size: 26px; font-weight: 500; line-height: 1.28; }
+.by {
+  margin-top: 14px;
+  font-family: "Plex Mono", monospace;
+  font-size: 14px;
+  color: #7eb8b0;
+}
+.agenda { margin-top: 18px; }
+.row {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(243, 240, 232, 0.18);
+  align-items: baseline;
+}
+.when {
+  font-family: "Plex Mono", monospace;
+  font-size: 14px;
+  font-weight: 500;
+  color: #e8a54b;
+}
+.what { font-size: 18px; line-height: 1.3; }
+.note {
+  margin-top: 28px;
+  max-width: 36em;
+  font-family: "Plex Mono", monospace;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #9b968c;
+}
 """
 
 
@@ -369,72 +445,308 @@ def parse_body(body: str) -> tuple[list[dict], list[dict]]:
     return preamble, sections
 
 
-def headline_class(text: str) -> str:
-    count = words(text)
-    if count <= 8:
-        return "lg"
-    if count <= 16:
-        return "md"
-    return "sm"
+FIGURE = re.compile(
+    r"(?<![A-Za-z0-9-])(?:"
+    r"[+\-]\d[\d,]*(?:\.\d+)?%"
+    r"|\d[\d,]*(?:\.\d+)?%"
+    r"|\$\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|trillion))?"
+    r"|\d[\d,]*(?:\.\d+)?\s*(?:billion|million|trillion)"
+    r"|\d[\d,]*(?:\.\d+)?[BMTbm](?![A-Za-z])"
+    r"|\d{3,}(?:,\d{3})*(?![A-Za-z%.\d])"
+    r")"
+)
+QUOTE = re.compile(r'"([A-Z][^"]{11,140})"')
+WHEN = re.compile(
+    r"^(?P<when>(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\s+\d{1,2}\s+[A-Za-z]+"
+    r"|Next month|This week|The week of\s+\d{1,2}\s+\w+|Before December"
+    r"|Soon|Later|Until\s+\w+\s+\d{1,2}\s+\w+"
+    r"|\d{1,2}(?:-\d{1,2})?\s+Dec\w*"
+    r"|December|November)"
+    r"(?:[.,:]|\s)",
+    re.I,
+)
 
 
-def body_class(text: str) -> str:
-    count = words(text)
-    if count <= 18:
-        return "roomy"
-    if count <= 42:
-        return "tight"
-    return "dense"
+def section_mode(title: str) -> str:
+    lowered = title.lower()
+    if "time-sensitive" in lowered or "time sensitive" in lowered:
+        return "agenda"
+    if "agent" in lowered:
+        return "list"
+    return "stories"
 
 
-def slides_for_item(kicker: str, title: str | None, item: dict) -> list[dict]:
-    text = item["text"].strip()
-    handles = collapse_handles(item["links"])
+def condense(text: str) -> tuple[str, str]:
+    sentences = [part for part in split_sentences(text) if part]
+    if not sentences:
+        return "", ""
+    lead = sentences[0]
+    if words(lead) > 36 or len(sentences) == 1:
+        return lead, ""
+    detail = sentences[1]
+    if words(lead) + words(detail) > 52:
+        return lead, ""
+    return lead, detail
+
+
+def beat_items(beat: dict) -> list[dict]:
+    items = []
+    title = (beat.get("title") or "").strip()
+    for raw in beat["items"]:
+        text = raw["text"].strip()
+        if not text:
+            continue
+        lead, detail = condense(text)
+        if title and lead == title:
+            lead, detail = detail, ""
+        items.append({"lead": lead, "detail": detail, "links": raw["links"], "source": text})
+    if title and not items:
+        lead, detail = condense(title)
+        items.append({"lead": lead, "detail": detail, "links": [], "source": title})
+    return items
+
+
+def beat_label(beat: dict) -> str:
+    title = (beat.get("title") or "").strip()
     if title:
-        chunks = pack_words(text) if text else [""]
-        return [
-            {"kind": "content", "kicker": kicker, "title": title, "body": chunk, "handles": handles}
-            for chunk in chunks
-        ]
-    if not text:
-        return []
-    if words(text) <= 28:
-        return [{"kind": "content", "kicker": kicker, "title": text, "body": "", "handles": handles}]
-    chunks = pack_words(text)
-    return [
-        {"kind": "content", "kicker": kicker, "title": "", "body": chunk, "handles": handles}
-        for chunk in chunks
-    ]
+        return split_sentences(title)[0]
+    for raw in beat["items"]:
+        if raw["text"].strip():
+            return split_sentences(raw["text"].strip())[0]
+    return ""
+
+
+def figure_score(token: str) -> int:
+    if token.startswith("$") and re.search(r"billion|trillion", token, re.I):
+        return 5
+    if token.endswith("%"):
+        return 4
+    if token.startswith("$"):
+        digits = re.sub(r"[^\d.]", "", token)
+        if digits and float(digits) < 20:
+            return 1
+        return 3
+    if re.search(r"billion|trillion|[BMTbm]$", token):
+        return 3
+    return 2
+
+
+def date_number(text: str, match: re.Match[str]) -> bool:
+    prefix = text[max(0, match.start() - 16) : match.start()].lower()
+    if re.search(r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|day)\s*$", prefix):
+        return True
+    if re.fullmatch(r"20\d\d", match.group(0).strip()):
+        return True
+    return False
+
+
+def caption_for(text: str, token: str) -> str:
+    for sentence in split_sentences(text):
+        if token not in sentence:
+            continue
+        if words(sentence) <= 18:
+            return sentence
+        at = sentence.find(token)
+        before = sentence[:at].split()
+        after = sentence[at + len(token) :].split()
+        caption = " ".join(before[-5:] + [token] + after[:6])
+        return re.sub(r"\s+([,.;:])", r"\1", caption).strip(" ,;.")
+    return ""
+
+
+def quote_in(text: str) -> dict | None:
+    match = QUOTE.search(text)
+    if not match:
+        return None
+    sentence = next((part for part in split_sentences(text) if match.group(0) in part), text)
+    by = ""
+    named = re.search(
+        r"([A-Z@][\w'.@-]*(?:\s+[A-Z@][\w'.@-]*){0,3})\s+(?:said|wrote|posted|called|reports|reported)",
+        sentence,
+    )
+    if named and named.group(1) in sentence:
+        by = named.group(1)
+    else:
+        via = re.search(r"\bvia\s+([A-Z][\w]+)", sentence)
+        if via:
+            by = via.group(1)
+    return {"type": "quote", "text": match.group(1), "by": by}
+
+
+def number_in(text: str) -> dict | None:
+    best = None
+    best_score = 0
+    for match in FIGURE.finditer(text):
+        if date_number(text, match):
+            continue
+        token = match.group(0).strip()
+        if token not in text:
+            continue
+        score = figure_score(token)
+        if score > best_score or (score == best_score and best and len(token) > len(best["figure"])):
+            best_score = score
+            best = {"type": "number", "figure": token, "caption": caption_for(text, token)}
+    return best
+
+
+def anchor_for(texts: list[str]) -> dict | None:
+    blob = " ".join(texts)
+    number = number_in(blob)
+    if number and figure_score(number["figure"]) >= 3:
+        return number
+    quote = quote_in(blob)
+    if quote:
+        return quote
+    return number
+
+
+def pack_groups(items: list[dict], max_items: int, max_words: int) -> list[list[dict]]:
+    groups: list[list[dict]] = []
+    current: list[dict] = []
+    weight = 0
+    for item in items:
+        item_words = words(item["lead"]) + words(item["detail"])
+        # Word budget only breaks a slide that would be a wall of text.
+        if current and (len(current) >= max_items or weight + item_words > max_words):
+            groups.append(current)
+            current = []
+            weight = 0
+        current.append(item)
+        weight += item_words
+    if current:
+        groups.append(current)
+    return groups
+
+
+def content_slide(kicker: str, title: str, items: list[dict], layout: str) -> dict:
+    links: list[tuple[str, str]] = []
+    texts = []
+    for item in items:
+        links.extend(item["links"])
+        texts.append(item["source"])
+    anchor = None if layout == "cards" else anchor_for(texts)
+    if anchor is None and layout == "split":
+        layout = "cards" if len(items) == 2 else "wide"
+    if anchor and layout == "wide":
+        layout = "split"
+    return {
+        "kind": "content",
+        "layout": layout,
+        "kicker": kicker,
+        "title": title,
+        "items": [{"lead": item["lead"], "detail": item["detail"]} for item in items],
+        "anchor": anchor,
+        "handles": collapse_handles(links),
+    }
+
+
+def agenda_rows(items: list[dict]) -> list[dict]:
+    rows = []
+    for item in items:
+        text = item["source"]
+        match = WHEN.match(text)
+        if match:
+            when = match.group("when")
+            rest = text[match.end() :].strip(" .")
+        else:
+            when = ""
+            rest = text
+        lead, detail = condense(rest)
+        if words(lead) <= 4 and detail:
+            lead = f"{lead} {detail}"
+        rows.append({"when": when, "what": lead or rest, "links": item["links"], "source": text})
+    return rows
+
+
+def build_sections(sections: list[dict], story_max: int, list_max: int, agenda_max: int, dividers: bool) -> list[dict]:
+    slides: list[dict] = []
+    for number, section in enumerate(sections, 1):
+        labels = []
+        for beat in section["beats"]:
+            label = beat_label(beat)
+            if not label:
+                continue
+            pieces = label.split()
+            labels.append(label if len(pieces) <= 12 else " ".join(pieces[:12]))
+        labels = labels[:4]
+        mode = section_mode(section["title"])
+        items: list[dict] = []
+        titled: list[tuple[str, list[dict]]] = []
+        for beat in section["beats"]:
+            beat_list = beat_items(beat)
+            if not beat_list:
+                continue
+            title = (beat.get("title") or "").strip()
+            if title:
+                titled.append((split_sentences(title)[0], beat_list))
+            else:
+                items.extend(beat_list)
+        if dividers:
+            slides.append(
+                {
+                    "kind": "divider",
+                    "number": number,
+                    "title": section["title"],
+                    "lines": labels,
+                }
+            )
+        if mode == "agenda":
+            pooled = items + [item for _title, group in titled for item in group]
+            rows = []
+            for row in agenda_rows(pooled):
+                if re.match(r"^(Dates and times|Only dates still|Rumoured or unconfirmed|All displayed)", row["source"], re.I):
+                    continue
+                rows.append(row)
+            for chunk in pack_groups(
+                [{"lead": row["what"], "detail": "", "links": row["links"], "source": row["source"], "when": row["when"]} for row in rows],
+                agenda_max,
+                220,
+            ):
+                links: list[tuple[str, str]] = []
+                for row in chunk:
+                    links.extend(row["links"])
+                slides.append(
+                    {
+                        "kind": "agenda",
+                        "kicker": section["title"],
+                        "rows": [{"when": row["when"], "what": row["lead"]} for row in chunk],
+                        "handles": collapse_handles(links),
+                    }
+                )
+            continue
+        max_items = list_max if mode == "list" else story_max
+        max_words = 280 if mode == "list" else 220
+        if titled:
+            for title, group in titled:
+                for chunk in pack_groups(group, max_items, max_words):
+                    slides.append(content_slide(section["title"], title, chunk, "split"))
+        if items:
+            for chunk in pack_groups(items, max_items, max_words):
+                slides.append(content_slide(section["title"], "", chunk, "split" if mode == "stories" else "wide"))
+    return slides
 
 
 def plan(meta: dict[str, str], body: str) -> list[dict]:
     preamble, sections = parse_body(body)
-    slides: list[dict] = [
-        {
-            "kind": "cover",
-            "title": meta["title"],
-            "window": meta["window"],
-            "teaser": meta["teaser"],
-        }
-    ]
+    note = ""
     for item in preamble:
-        slides.extend(slides_for_item("This week", None, item))
-    for number, section in enumerate(sections, 1):
-        slides.append({"kind": "divider", "number": number, "title": section["title"]})
-        for beat in section["beats"]:
-            if not beat["items"]:
-                slides.append(
-                    {
-                        "kind": "content",
-                        "kicker": section["title"],
-                        "title": beat["title"] or section["title"],
-                        "body": "",
-                        "handles": [],
-                    }
-                )
-                continue
-            for item in beat["items"]:
-                slides.extend(slides_for_item(section["title"], beat["title"], item))
+        if "not an independent check" in item["text"] or "Rumours are labelled" in item["text"]:
+            note = item["text"]
+            break
+    cover = {
+        "kind": "cover",
+        "title": meta["title"],
+        "window": meta["window"],
+        "teaser": meta["teaser"],
+        "note": note,
+    }
+
+    def assemble(story_max: int, list_max: int, agenda_max: int, dividers: bool) -> list[dict]:
+        return [cover, *build_sections(sections, story_max, list_max, agenda_max, dividers)]
+
+    slides = assemble(3, 5, 8, True)
+    if len(slides) > 20:
+        slides = assemble(3, 6, 8, True)
     if len(slides) > 99:
         fail(f"{meta['date']} plans {len(slides)} slides")
     return slides
@@ -462,37 +774,81 @@ def footer(number: int, total: int) -> str:
     )
 
 
+def items_html(items: list[dict], card: bool) -> str:
+    parts = []
+    for item in items:
+        detail = f'<p class="detail">{esc(item["detail"])}</p>' if item["detail"] else ""
+        klass = "card" if card else "item"
+        parts.append(f'<article class="{klass}"><p class="lead">{esc(item["lead"])}</p>{detail}</article>')
+    return "".join(parts)
+
+
+def anchor_html(anchor: dict) -> str:
+    if anchor["type"] == "number":
+        size = "l" if len(anchor["figure"]) <= 6 else "m" if len(anchor["figure"]) <= 12 else "s"
+        caption = f'<p class="caption">{esc(anchor["caption"])}</p>' if anchor["caption"] else ""
+        return (
+            f'<aside class="anchor"><p class="figure {size}">{esc(anchor["figure"])}</p>{caption}</aside>'
+        )
+    by = f'<p class="by">{esc(anchor["by"])}</p>' if anchor["by"] else ""
+    return f'<aside class="anchor"><p class="pull">"{esc(anchor["text"])}"</p>{by}</aside>'
+
+
 def slide_html(slide: dict, number: int, total: int) -> str:
     foot = footer(number, total)
     kind = slide["kind"]
     if kind == "cover":
+        note = f'<p class="note">{esc(slide["note"])}</p>' if slide.get("note") else ""
         return (
             '<section class="slide cover"><div class="pad">'
             '<p class="kicker">Weekly X digest</p>'
             f'<h1>{esc(slide["title"])}</h1>'
             f'<p class="window">{esc(slide["window"])}</p>'
             f'<p class="dek">{esc(slide["teaser"])}</p>'
-            "</div>"
-            f"{foot}</section>"
+            f"{note}</div>{foot}</section>"
         )
     if kind == "divider":
+        lines = "".join(f"<li>{esc(line)}</li>" for line in slide["lines"])
+        listing = f"<ul>{lines}</ul>" if lines else ""
         return (
             '<section class="slide divider"><div class="pad">'
             f'<p class="num">{slide["number"]:02d}</p>'
             f'<h1>{esc(slide["title"])}</h1>'
-            "</div>"
-            f"{foot}</section>"
+            f"{listing}</div>{foot}</section>"
         )
-    title = slide["title"]
-    body = slide["body"]
-    title_html = f'<h1 class="{headline_class(title)}">{esc(title)}</h1>' if title else ""
-    body_html = f'<p class="body {body_class(body)}">{esc(body)}</p>' if body else ""
+    if kind == "agenda":
+        rows = []
+        for row in slide["rows"]:
+            if row["when"]:
+                rows.append(
+                    f'<div class="row"><p class="when">{esc(row["when"])}</p><p class="what">{esc(row["what"])}</p></div>'
+                )
+            else:
+                rows.append(f'<p class="detail agenda-note">{esc(row["what"])}</p>')
+        rows = "".join(rows)
+        return (
+            '<section class="slide sheet"><div class="pad">'
+            f'<p class="kicker">{esc(slide["kicker"])}</p>'
+            f'<div class="agenda">{rows}</div>'
+            f'{handle_html(slide["handles"])}</div>{foot}</section>'
+        )
+    title = f'<h1>{esc(slide["title"])}</h1>' if slide["title"] else ""
+    layout = slide["layout"]
+    cards = layout == "cards"
+    if cards:
+        grid = f'<div class="grid cards">{items_html(slide["items"], True)}</div>'
+    else:
+        aside = anchor_html(slide["anchor"]) if slide.get("anchor") else ""
+        grid = (
+            f'<div class="grid {layout}">'
+            f'<div class="stack">{items_html(slide["items"], False)}</div>'
+            f"{aside}</div>"
+        )
     return (
         '<section class="slide sheet"><div class="pad">'
         f'<p class="kicker">{esc(slide["kicker"])}</p>'
-        f"{title_html}{body_html}{handle_html(slide['handles'])}"
-        "</div>"
-        f"{foot}</section>"
+        f"{title}{grid}{handle_html(slide['handles'])}"
+        f"</div>{foot}</section>"
     )
 
 
