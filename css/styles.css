@@ -13,7 +13,7 @@
   color-scheme: dark;
   --bg: #101216;
   --fg: #00ff88;
-  --text: #efefef;
+  --text: #f4f4f5;
   --prompt: #00ccff;
   --command: #f1c40f;
   --link: #cccccc;
@@ -88,6 +88,8 @@ body::after {
   margin-top: 0.25rem;
   margin-bottom: 1rem;
   overflow-wrap: break-word;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
 }
 
 .output-text p,
@@ -318,6 +320,220 @@ h2.bash-line {
   flex: 0 0 1em;
 }
 
+.digest-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+}
+
+.digest-list li + li {
+  border-top: 1px solid #3a3f4a;
+}
+
+.digest-list a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+}
+
+.digest-list a:hover {
+  color: var(--command);
+}
+
+.digest-list .is-pending {
+  display: none;
+}
+
+.digest-sentinel {
+  height: 1px;
+}
+
+.deck {
+  margin-top: 0.85rem;
+}
+
+.deck-stage {
+  position: relative;
+  background: var(--bg);
+  border: 1px solid #3a3f4a;
+  border-radius: 0.45rem;
+  overflow: hidden;
+}
+
+.deck-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--bg);
+}
+
+.deck-nav {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.deck-prev {
+  left: 0;
+  width: 28%;
+}
+
+.deck-next {
+  right: 0;
+  width: 72%;
+}
+
+.deck-nav::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-top: -0.35rem;
+  border-right: 2px solid var(--fg);
+  border-bottom: 2px solid var(--fg);
+  opacity: 0.9;
+}
+
+.deck-prev::after {
+  left: 1.15rem;
+  transform: rotate(135deg);
+}
+
+.deck-next::after {
+  right: 1.15rem;
+  transform: rotate(-45deg);
+}
+
+.deck-nav:hover::after,
+.deck-nav:focus-visible::after {
+  opacity: 1;
+}
+
+.deck-nav:focus {
+  outline: none;
+}
+
+.deck-nav:disabled {
+  cursor: default;
+}
+
+.deck-nav:disabled::after {
+  opacity: 0.22;
+}
+
+.deck-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.deck-count {
+  color: var(--muted);
+}
+
+.deck-tools {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.deck-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid #3a3f4a;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.deck-tool:hover,
+.deck-tool:focus-visible {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+
+.deck-tool:focus-visible {
+  outline: 2px solid var(--command);
+  outline-offset: 3px;
+}
+
+.deck:fullscreen,
+.deck:-webkit-full-screen,
+.deck.is-expanded {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding:
+    max(0.85rem, env(safe-area-inset-top))
+    max(0.85rem, env(safe-area-inset-right))
+    max(0.85rem, env(safe-area-inset-bottom))
+    max(0.85rem, env(safe-area-inset-left));
+  background: var(--bg);
+}
+
+.deck.is-expanded {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+}
+
+html.deck-open,
+html.deck-open body {
+  overflow: hidden;
+}
+
+.deck:fullscreen .deck-stage,
+.deck:-webkit-full-screen .deck-stage,
+.deck.is-expanded .deck-stage {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.deck:fullscreen .deck-stage img,
+.deck:-webkit-full-screen .deck-stage img,
+.deck.is-expanded .deck-stage img {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  aspect-ratio: auto;
+}
+
+.deck:fullscreen .deck-bar,
+.deck:-webkit-full-screen .deck-bar,
+.deck.is-expanded .deck-bar {
+  flex: 0 0 auto;
+}
+
 @media (max-width: 600px) {
   body {
     padding:
@@ -355,6 +571,7 @@ h2.bash-line {
   .field-note math {
     font-size: 0.9rem;
   }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

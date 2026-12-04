@@ -11,6 +11,8 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 # Change to project root to serve files from the correct location
 cd "$PROJECT_ROOT"
 
+python3 "$PROJECT_ROOT/scripts/build_insights.py"
+
 echo "🚀 Starting local development server..."
 echo "📂 Serving files from: $(pwd)"
 echo "🌐 URL: http://localhost:8003"

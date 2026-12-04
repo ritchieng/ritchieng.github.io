@@ -31,6 +31,10 @@ tmp/
 temp/
 _site/
 
+# Rendered by scripts/build_insights.py. The PDF is the source.
+insights/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/slide-*.jpg
+insights/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/slide-*.png
+
 # Editor directories and files
 .vscode/
 .idea/
