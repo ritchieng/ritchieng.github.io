@@ -52,6 +52,8 @@ def fail(message: str) -> None:
 
 
 def esc(text: str) -> str:
+    # "10-Q" should not break after the hyphen. Leave other hyphens alone.
+    text = text.replace("10-Q", "10\u2011Q")
     return html.escape(text, quote=True)
 
 
@@ -159,6 +161,7 @@ h1.sm { font-size: 28px; max-width: 24em; line-height: 1.16; }
   font-size: 15px;
   line-height: 1.4;
 }
+.handles.long { flex-wrap: nowrap; font-size: 13px; gap: 4px 12px; }
 .handles a { color: #7eb8b0; text-decoration: none; }
 .handles .times { color: #9b968c; }
 .footer {
@@ -221,6 +224,10 @@ h1.sm { font-size: 28px; max-width: 24em; line-height: 1.16; }
 }
 .grid.wide { grid-template-columns: 1fr; }
 .grid.cards { grid-template-columns: 1fr 1fr; align-items: stretch; }
+.grid.crowded { margin-top: 8px; gap: 22px; }
+.grid.crowded .item + .item { margin-top: 8px; }
+.grid.crowded .lead { font-size: 16px; line-height: 1.22; }
+.grid.crowded .detail { font-size: 14px; line-height: 1.28; }
 .item + .item { margin-top: 14px; }
 .lead { font-weight: 500; font-size: 18px; line-height: 1.28; }
 .detail { margin-top: 4px; font-size: 16px; line-height: 1.36; color: #f3f0e8; }
@@ -609,9 +616,10 @@ FIGURE = re.compile(
     r"(?<![A-Za-z0-9-])(?:"
     r"[+\-]\d[\d,]*(?:\.\d+)?%"
     r"|\d[\d,]*(?:\.\d+)?%"
-    r"|\$\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|trillion))?"
+    r"|\$\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|trillion)|[BMTbm])?"
     r"|\d[\d,]*(?:\.\d+)?\s*(?:billion|million|trillion)"
     r"|\d[\d,]*(?:\.\d+)?[BMTbm](?![A-Za-z])"
+    r"|[+\-]\d{1,3}(?:,\d{3})+"
     r"|\d{3,}(?:,\d{3})*(?![A-Za-z%.\d])"
     r")"
 )
@@ -636,8 +644,15 @@ def section_mode(title: str) -> str:
     return "stories"
 
 
+TRAILING_CITE = re.compile(r"\s*\((?:@[A-Za-z0-9_]+)(?:\s*,\s*@[A-Za-z0-9_]+)*\)(?=\s*[.!?]?$)")
+
+
+def strip_trailing_cites(text: str) -> str:
+    return TRAILING_CITE.sub("", text).strip()
+
+
 def condense(text: str) -> tuple[str, str]:
-    sentences = [part for part in split_sentences(text) if part]
+    sentences = [strip_trailing_cites(part) for part in split_sentences(text) if part]
     if not sentences:
         return "", ""
     usable = [part for part in sentences if starts_clean(part)]
@@ -654,10 +669,25 @@ def condense(text: str) -> tuple[str, str]:
 def beat_items(beat: dict) -> list[dict]:
     items = []
     title = (beat.get("title") or "").strip()
-    for raw in beat["items"]:
+    raws = [raw for raw in beat["items"] if raw["text"].strip()]
+    # A story told as one long paragraph still needs two or three lines on the slide.
+    # Older digests already split those lines into separate paragraphs.
+    if len(raws) == 1:
+        text = raws[0]["text"].strip()
+        sentences = [strip_trailing_cites(part) for part in split_sentences(text) if starts_clean(part)]
+        if len(sentences) >= 3:
+            for index, sentence in enumerate(sentences[:3]):
+                items.append(
+                    {
+                        "lead": sentence,
+                        "detail": "",
+                        "links": raws[0]["links"] if index == 0 else [],
+                        "source": sentence,
+                    }
+                )
+            return items
+    for raw in raws:
         text = raw["text"].strip()
-        if not text:
-            continue
         lead, detail = condense(text)
         if title and lead == title:
             lead, detail = detail, ""
@@ -673,9 +703,37 @@ def beat_label(beat: dict) -> str:
     if title:
         return split_sentences(title)[0]
     for raw in beat["items"]:
-        if raw["text"].strip():
-            return split_sentences(raw["text"].strip())[0]
+        text = raw["text"].strip()
+        if not text:
+            continue
+        for sentence in split_sentences(text):
+            if re.fullmatch(r"(Later|Soon)\.?", sentence.strip()):
+                continue
+            return strip_trailing_cites(sentence)
     return ""
+
+
+def plain_dollar_magnitude(token: str) -> float:
+    """Larger plain prices beat smaller ones. Leave percents and '$N billion' on the old tie-break."""
+    if not token.startswith("$"):
+        return 0.0
+    if re.search(r"billion|million|trillion|[BMTbm]$", token, re.I):
+        return 0.0
+    return figure_magnitude(token)
+
+
+def figure_magnitude(token: str) -> float:
+    digits = re.sub(r"[^\d.]", "", token)
+    if not digits:
+        return 0.0
+    value = float(digits)
+    if re.search(r"trillion|[Tt]$", token, re.I):
+        value *= 1_000_000_000_000
+    elif re.search(r"billion|[Bb]$", token, re.I):
+        value *= 1_000_000_000
+    elif re.search(r"million|[Mm]$", token, re.I):
+        value *= 1_000_000
+    return value
 
 
 def figure_score(token: str) -> int:
@@ -684,11 +742,15 @@ def figure_score(token: str) -> int:
     if token.endswith("%"):
         return 4
     if token.startswith("$"):
+        # A trailing M/B/T is part of the figure, but a small base number
+        # stays a small number so older decks keep the anchor they had.
         digits = re.sub(r"[^\d.]", "", token)
         if digits and float(digits) < 20:
             return 1
         return 3
     if re.search(r"billion|trillion|[BMTbm]$", token):
+        return 3
+    if re.match(r"[+\-]\d", token):
         return 3
     return 2
 
@@ -769,22 +831,22 @@ def best_figure(sentence: str) -> str | None:
 
 
 def number_in(text: str) -> dict | None:
-    sentences = [part for part in split_sentences(text) if part]
+    sentences = [strip_trailing_cites(part) for part in split_sentences(text) if part]
     ranked = []
     for index, sentence in enumerate(sentences):
         if re.search(r"\bintraday\b", sentence, re.I):
             continue
         token = best_figure(sentence)
         if token:
-            ranked.append((figure_score(token), -words(sentence), index, token, sentence))
+            ranked.append((figure_score(token), plain_dollar_magnitude(token), -words(sentence), index, token, sentence))
     if not ranked:
         for index, sentence in enumerate(sentences):
             token = best_figure(sentence)
             if token:
-                ranked.append((figure_score(token), -words(sentence), index, token, sentence))
+                ranked.append((figure_score(token), plain_dollar_magnitude(token), -words(sentence), index, token, sentence))
     if not ranked:
         return None
-    _score, _length, _index, token, sentence = max(ranked)
+    _score, _magnitude, _length, _index, token, sentence = max(ranked)
     caption = caption_for(sentence, token)
     if not caption or not starts_clean(caption) or token not in caption:
         return None
@@ -860,7 +922,7 @@ def agenda_rows(items: list[dict]) -> list[dict]:
                 continue
             if starts_clean(part):
                 sentences.append(part)
-        what = sentences[0] if sentences else rest
+        what = strip_trailing_cites(sentences[0] if sentences else rest)
         if what.lower().startswith("official ") and "@" in what:
             # Keep the word only when the source sentence itself starts with it.
             if not rest.lower().startswith("official "):
@@ -962,7 +1024,7 @@ def plan(meta: dict[str, str], body: str) -> list[dict]:
     return slides
 
 
-def handle_html(handles: list[dict]) -> str:
+def handle_html(handles: list[dict], long: bool = False) -> str:
     if not handles:
         return ""
     parts = []
@@ -971,7 +1033,8 @@ def handle_html(handles: list[dict]) -> str:
         if item["n"] > 1:
             label += f' <span class="times">x{item["n"]}</span>'
         parts.append(f'<a href="{esc(item["url"])}">{label}</a>')
-    return f'<p class="handles">{"".join(parts)}</p>'
+    klass = "handles long" if long else "handles"
+    return f'<p class="{klass}">{"".join(parts)}</p>'
 
 
 def footer(number: int, total: int) -> str:
@@ -1045,19 +1108,21 @@ def slide_html(slide: dict, number: int, total: int) -> str:
     title = f'<h1>{esc(slide["title"])}</h1>' if slide["title"] else ""
     layout = slide["layout"]
     cards = layout == "cards"
+    crowded = len(slide["items"]) >= 5 and slide.get("anchor")
+    crowd = " crowded" if crowded else ""
     if cards:
         grid = f'<div class="grid cards">{items_html(slide["items"], True)}</div>'
     else:
         aside = anchor_html(slide["anchor"]) if slide.get("anchor") else ""
         grid = (
-            f'<div class="grid {layout}">'
+            f'<div class="grid {layout}{crowd}">'
             f'<div class="stack">{items_html(slide["items"], False)}</div>'
             f"{aside}</div>"
         )
     return (
         '<section class="slide sheet"><div class="pad">'
         f'<p class="kicker">{esc(slide["kicker"])}</p>'
-        f"{title}{grid}{handle_html(slide['handles'])}"
+            f"{title}{grid}{handle_html(slide['handles'], long=bool(crowded))}"
         f"</div>{foot}</section>"
     )
 
