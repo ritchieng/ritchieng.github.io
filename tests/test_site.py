@@ -731,6 +731,7 @@ class SiteContractTest(unittest.TestCase):
         self.assertEqual(
             order,
             [
+                "/insights/2026-12-07/",
                 "/insights/2026-11-30/",
                 "/insights/2026-11-23/",
                 "/insights/2026-11-16/",
@@ -777,7 +778,7 @@ class SiteContractTest(unittest.TestCase):
         )
         pages = [ROOT / "insights" / "index.html"]
         pages.extend(sorted((ROOT / "insights").glob("????-??-??/index.html")))
-        self.assertEqual(len(pages), 6)
+        self.assertEqual(len(pages), 7)
         for path in pages:
             text = path.read_text(encoding="utf-8")
             lowered = text.lower()
