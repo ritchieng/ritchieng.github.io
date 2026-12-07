@@ -579,3 +579,141 @@ html.deck-open body {
     animation: none;
   }
 }
+
+/* IBM Plex, (c) IBM Corp. SIL OFL 1.1. See fonts/deck/OFL.txt. */
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/deck/IBMPlexSans-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/deck/IBMPlexMono-Regular.woff2") format("woff2");
+}
+
+.cyber-sheet {
+  background: #0e1014;
+  color: #f3f0e8;
+  font-family: "IBM Plex Sans", sans-serif;
+  font-weight: 400;
+  line-height: 1.65;
+  padding: 1rem 1.1rem 1.05rem;
+  border: 1px solid rgba(155, 150, 140, 0.45);
+  border-radius: 0.45rem;
+}
+
+.output-text .cyber-sheet h1 {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-weight: 400;
+  font-size: 1.35rem;
+  line-height: 1.35;
+  color: #f3f0e8;
+  margin: 0 0 0.4rem;
+}
+
+.output-text .cyber-sheet .cyber-intro {
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #f3f0e8;
+  margin: 0;
+}
+
+.output-text .cyber-sheet .cyber-kicker {
+  font-family: "IBM Plex Mono", monospace;
+  color: #9b968c;
+  font-size: 0.85rem;
+  margin: 0 0 0.35rem;
+}
+
+.output-text .cyber-sheet h2,
+.output-text .cyber-sheet h3 {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 400;
+  font-size: 0.95rem;
+  color: #e8a54b;
+  margin: 1.15rem 0 0.45rem;
+}
+
+.output-text .cyber-sheet p {
+  font-family: "IBM Plex Sans", sans-serif;
+  color: #f3f0e8;
+  margin: 0.7rem 0 0;
+}
+
+.output-text .cyber-sheet .cyber-intro {
+  margin-top: 0;
+}
+
+.cyber-sheet a {
+  color: #7eb8b0;
+}
+
+.cyber-sheet section a {
+  text-decoration: underline;
+  text-decoration-color: rgba(126, 184, 176, 0.7);
+  text-underline-offset: 0.15em;
+}
+
+.cyber-sheet a:hover,
+.cyber-days a:hover,
+.cyber-days a:hover .cyber-title {
+  color: #e8a54b;
+}
+
+.cyber-sheet code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.92rem;
+  color: #e8a54b;
+}
+
+.cyber-sheet ul,
+.cyber-sheet ol {
+  margin: 0.7rem 0 0;
+  padding-left: 1.15rem;
+}
+
+.cyber-sheet li {
+  margin: 0.25rem 0;
+}
+
+.cyber-days {
+  margin-top: 0.85rem;
+}
+
+.cyber-days li + li {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(155, 150, 140, 0.35);
+}
+
+.cyber-days a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+  min-height: 44px;
+  color: #7eb8b0;
+  font-family: "IBM Plex Sans", sans-serif;
+  text-decoration: none;
+}
+
+.cyber-days time {
+  font-family: "IBM Plex Mono", monospace;
+  color: #e8a54b;
+  font-size: 0.85rem;
+}
+
+.cyber-days .cyber-title {
+  color: #f3f0e8;
+}
+
+.output-text .cyber-days p {
+  color: #9b968c;
+  margin: 0.15rem 0 0;
+}

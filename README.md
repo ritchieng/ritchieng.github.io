@@ -13,6 +13,8 @@ This repository contains the source code for [ritchieng.com](https://www.ritchie
 
 `/llms.txt` is the index for answer engines. `/llms-full.txt` repeats the page copy without the terminal chrome. Both must match the visible sentences.
 
+Daily cyber notes live under `/cyber/`. The format and the build command are in `CYBER.md`.
+
 ## Legacy site
 
 The previous version of the website has been archived: [ritchieng.github.io/archive-pre2024](https://github.com/ritchieng/ritchieng.github.io/releases/tag/archive-pre2024).

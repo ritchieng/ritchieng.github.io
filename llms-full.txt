@@ -79,3 +79,10 @@ Monday 9 November 2026
 https://www.ritchieng.com/insights/2026-11-02/
 
 Monday 2 November 2026
+
+# Cyber
+
+https://www.ritchieng.com/cyber/
+
+Cyber
+Daily notes on how defenders spot security failures, and what an AI agent can actually verify.

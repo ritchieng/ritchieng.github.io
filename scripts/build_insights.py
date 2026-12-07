@@ -131,6 +131,7 @@ def nav(current: str | None) -> str:
         f'        {link("/", "/home", "home")}\n'
         f'        {link("/about/", "/about", "about")}\n'
         f'        {link("/insights/", "/insights", "insights")}\n'
+        f'        {link("/cyber/", "/cyber", "cyber")}\n'
         "      </div>\n"
         "    </nav>"
     )
