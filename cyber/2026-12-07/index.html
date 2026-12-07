@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset password, live session | Ritchie Ng</title>
+  <meta name="description" content="A password reset can leave old sessions alive. How a read-only agent checks revocation from logs.">
+  <meta name="author" content="Ritchie Ng">
+  <meta name="theme-color" content="#101216">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Reset password, live session | Ritchie Ng">
+  <meta name="twitter:description" content="A password reset can leave old sessions alive. How a read-only agent checks revocation from logs.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="tdm-reservation" content="0">
+  <meta property="og:site_name" content="Ritchie Ng">
+  <meta property="og:locale" content="en_US">
+  <link rel="me" href="https://github.com/ritchieng">
+  <link rel="me" href="https://www.linkedin.com/in/ritchieng">
+  <link rel="me" href="https://scholar.google.com/citations?user=-EJMOpYAAAAJ&amp;hl=en">
+  <link rel="describedby" href="/llms.txt" type="text/markdown">
+  <link rel="alternate" href="/llms-full.txt" type="text/markdown" title="Complete site text">
+  <meta property="og:title" content="Reset password, live session | Ritchie Ng">
+  <meta property="og:description" content="A password reset can leave old sessions alive. How a read-only agent checks revocation from logs.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.ritchieng.com/cyber/2026-12-07/">
+  <link rel="canonical" href="https://www.ritchieng.com/cyber/2026-12-07/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fira-code-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://www.ritchieng.com/cyber/2026-12-07/#post",
+      "headline": "Reset password, live session",
+      "description": "A password reset can leave old sessions alive. How a read-only agent checks revocation from logs.",
+      "datePublished": "2026-12-07",
+      "inLanguage": "en",
+      "url": "https://www.ritchieng.com/cyber/2026-12-07/",
+      "mainEntityOfPage": "https://www.ritchieng.com/cyber/2026-12-07/",
+      "author": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "publisher": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "isPartOf": {
+        "@id": "https://www.ritchieng.com/#website"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+  <canvas class="field" width="1" height="1" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="container">
+    <nav class="menu" aria-label="Pages">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~</span>$ ls
+      </div>
+      <div class="output-text">
+        <a href="/">/home</a>
+        <a href="/about/">/about</a>
+        <a href="/insights/">/insights</a>
+        <a href="/cyber/">/cyber</a>
+      </div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+    <div class="bash-block">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ cat 2026-12-07.md
+      </div>
+      <div class="bash-output output-text">
+        <article class="cyber-sheet">
+          <h1>Reset password, live session</h1>
+          <p class="cyber-kicker"><time datetime="2026-12-07">7 December 2026</time></p>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>Password reset succeeded. Old session still works. Both can be true.</p>
+          <p>A read-only agent checks this from logs, not by signing in. Mocked audit trail:</p>
+          <p><code>09:02 password_reset user=u_481</code></p>
+          <p><code>09:14 GET /account session=s_77a issued=08:40 status=200</code></p>
+          <p>The agent trusts server-side records: session issue times, the revocation event, and the requests that follow. A 200 on a session issued before the reset is the finding. It changes its view if s_77a was reissued after re-authentication, or if the 200 came from a cached public page.</p>
+          <p>A human decides whether this is a bug or an accepted risk, and whether to force sign-out everywhere.</p>
+          <p>OWASP Session Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html</p>
+          <p>NIST SP 800-63B: https://pages.nist.gov/800-63-4/sp800-63b.html</p>
+        </section>
+        </article>
+      </div>
+    </div>
+    <div class="bash-line">
+      <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ <span class="cursor" aria-hidden="true">|</span>
+    </div>
+    </main>
+  </div>
+  <script src="/js/field.js" defer></script>
+</body>
+</html>
