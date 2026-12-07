@@ -86,9 +86,27 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-08
+Valid session, wrong invoice
+A valid login is not permission to read every record. Why object-level authorisation checks belong on the server.
 2026-12-07
 Reset password, live session
 A password reset can leave old sessions alive. How a read-only agent checks revocation from logs.
+
+# Valid session, wrong invoice
+
+https://www.ritchieng.com/cyber/2026-12-08/
+
+Valid session, wrong invoice
+8 December 2026
+Morning lesson
+Logged in. Authorised for the wrong record. Both can be true.
+Broken object level authorisation tops the OWASP API Security Top 10 for 2023. The server checks who you are, then trusts the ID in the request to say what you may see.
+Fictional log from a clinic booking API:
+10:05 GET /api/invoices/88213 user=u_102 owner=u_517 status=200
+The session was valid. The invoice belonged to someone else. The failed assumption is that a hard-to-guess ID works as a permission.
+The fix is a server-side ownership check on every object read and write. Log requester and owner together, so a mismatch with a 200 stands out in review.
+OWASP API1:2023: https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
 
 # Reset password, live session
 
