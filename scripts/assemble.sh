@@ -29,3 +29,5 @@ for dir in cyber/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]; do
   [ -d "$dir" ] || continue
   cp -R "$dir" _site/cyber/
 done
+
+python3 scripts/stamp_styles.py _site

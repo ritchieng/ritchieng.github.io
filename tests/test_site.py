@@ -640,6 +640,7 @@ class SiteContractTest(unittest.TestCase):
         assemble = (ROOT / "scripts" / "assemble.sh").read_text(encoding="utf-8")
         local = (ROOT / "scripts" / "test_local.sh").read_text(encoding="utf-8")
         self.assertLess(assemble.index("build_insights.py"), assemble.index("build_cyber.py"))
+        self.assertLess(assemble.index("cp -R about css js"), assemble.index("stamp_styles.py"))
         self.assertLess(local.index("build_insights.py"), local.index("build_cyber.py"))
         for script in ("manage.sh", "test.sh", "scripts/test_local.sh", "scripts/assemble.sh"):
             completed = subprocess.run(["bash", "-n", str(ROOT / script)], check=False, capture_output=True, text=True)
@@ -682,6 +683,10 @@ class SiteContractTest(unittest.TestCase):
             if path.is_file()
         }
         self.assertEqual(found, expected)
+        stamped = (site / "cyber" / "index.html").read_text(encoding="utf-8")
+        hrefs = re.findall(r'href="([^"]*styles\.css[^"]*)"', stamped)
+        self.assertEqual(len(hrefs), 1)
+        self.assertRegex(hrefs[0], r"^/css/styles\.css\?v=[0-9a-f]{12}$")
         self.assertFalse((site / "test.sh").exists())
         self.assertFalse((site / "tests").exists())
 
