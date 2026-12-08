@@ -86,12 +86,32 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-09
+Cyber Commute: session fixation
+Login succeeded, but the session ID never changed. Why that one detail matters.
 2026-12-08
 Valid session, wrong invoice
 A valid login is not permission to read every record. Why object-level authorisation checks belong on the server.
 2026-12-07
 Reset password, live session
 A password reset can leave old sessions alive. How a read-only agent checks revocation from logs.
+
+# Cyber Commute: session fixation
+
+https://www.ritchieng.com/cyber/2026-12-09/
+
+Cyber Commute: session fixation
+9 December 2026
+Morning lesson
+Login succeeded. The session ID never changed. That is the bug.
+In session fixation, the app issues a session ID before login and keeps it afterwards. Anyone who got the victim to use a known ID before sign-in now shares their authenticated session.
+Fictional log from "ledgerly.example":
+sid=a91f... anon, 10:02
+sid=a91f... user=maya, 10:03
+Same ID on both sides of the login is the red flag.
+Fix: issue a new session ID on every privilege change (login, MFA step-up, role switch) and invalidate the old one. Then check that cookies are Secure and HttpOnly.
+OWASP Session Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+RFC 6265: https://www.rfc-editor.org/rfc/rfc6265
 
 # Valid session, wrong invoice
 

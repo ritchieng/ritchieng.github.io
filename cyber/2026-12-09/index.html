@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber Commute: session fixation | Ritchie Ng</title>
+  <meta name="description" content="Login succeeded, but the session ID never changed. Why that one detail matters.">
+  <meta name="author" content="Ritchie Ng">
+  <meta name="theme-color" content="#101216">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Cyber Commute: session fixation | Ritchie Ng">
+  <meta name="twitter:description" content="Login succeeded, but the session ID never changed. Why that one detail matters.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="tdm-reservation" content="0">
+  <meta property="og:site_name" content="Ritchie Ng">
+  <meta property="og:locale" content="en_US">
+  <link rel="me" href="https://github.com/ritchieng">
+  <link rel="me" href="https://www.linkedin.com/in/ritchieng">
+  <link rel="me" href="https://scholar.google.com/citations?user=-EJMOpYAAAAJ&amp;hl=en">
+  <link rel="describedby" href="/llms.txt" type="text/markdown">
+  <link rel="alternate" href="/llms-full.txt" type="text/markdown" title="Complete site text">
+  <meta property="og:title" content="Cyber Commute: session fixation | Ritchie Ng">
+  <meta property="og:description" content="Login succeeded, but the session ID never changed. Why that one detail matters.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.ritchieng.com/cyber/2026-12-09/">
+  <link rel="canonical" href="https://www.ritchieng.com/cyber/2026-12-09/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fira-code-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://www.ritchieng.com/cyber/2026-12-09/#post",
+      "headline": "Cyber Commute: session fixation",
+      "description": "Login succeeded, but the session ID never changed. Why that one detail matters.",
+      "datePublished": "2026-12-09",
+      "inLanguage": "en",
+      "url": "https://www.ritchieng.com/cyber/2026-12-09/",
+      "mainEntityOfPage": "https://www.ritchieng.com/cyber/2026-12-09/",
+      "author": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "publisher": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "isPartOf": {
+        "@id": "https://www.ritchieng.com/#website"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+  <canvas class="field" width="1" height="1" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="container">
+    <nav class="menu" aria-label="Pages">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~</span>$ ls
+      </div>
+      <div class="output-text">
+        <a href="/">/home</a>
+        <a href="/about/">/about</a>
+        <a href="/insights/">/insights</a>
+        <a href="/cyber/">/cyber</a>
+      </div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+    <div class="bash-block">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ cat 2026-12-09.md
+      </div>
+      <div class="bash-output output-text">
+        <article class="cyber-sheet">
+          <h1>Cyber Commute: session fixation</h1>
+          <p class="cyber-kicker"><time datetime="2026-12-09">9 December 2026</time></p>
+        <section>
+          <h2>Morning lesson</h2>
+          <p>Login succeeded. The session ID never changed. That is the bug.</p>
+          <p>In session fixation, the app issues a session ID before login and keeps it afterwards. Anyone who got the victim to use a known ID before sign-in now shares their authenticated session.</p>
+          <p>Fictional log from "ledgerly.example":</p>
+          <p><code>sid=a91f... anon, 10:02</code></p>
+          <p><code>sid=a91f... user=maya, 10:03</code></p>
+          <p>Same ID on both sides of the login is the red flag.</p>
+          <p>Fix: issue a new session ID on every privilege change (login, MFA step-up, role switch) and invalidate the old one. Then check that cookies are Secure and HttpOnly.</p>
+          <p>OWASP Session Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html</p>
+          <p>RFC 6265: https://www.rfc-editor.org/rfc/rfc6265</p>
+        </section>
+        </article>
+      </div>
+    </div>
+    <div class="bash-line">
+      <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ <span class="cursor" aria-hidden="true">|</span>
+    </div>
+    </main>
+  </div>
+  <script src="/js/field.js" defer></script>
+</body>
+</html>
