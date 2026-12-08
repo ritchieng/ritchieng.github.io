@@ -79,3 +79,30 @@ Monday 9 November 2026
 https://www.ritchieng.com/insights/2026-11-02/
 
 Monday 2 November 2026
+
+# Cyber
+
+https://www.ritchieng.com/cyber/
+
+Cyber
+Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-09
+Valid OAuth response. Wrong user.
+If Ava's callback lands in Leo's session, save nothing and start over.
+
+# Valid OAuth response. Wrong user.
+
+https://www.ritchieng.com/cyber/2026-12-09/
+
+Valid OAuth response. Wrong user.
+9 December 2026
+Morning lesson
+A valid response can still belong to the wrong person.
+Ava. Hits "Connect my docs."
+Provider. Sends the browser back
+Leo. Already signed in
+Who gets the connection? Nobody.
+OAuth tells you the provider approved access. Your app still has to check who started the connection. If the user, session or provider doesn't match the original attempt, save nothing and start over.
+Evening lesson
+The test: mock Ava's valid response in Leo's session. Neither account should get linked.
+IETF OAuth security guidance

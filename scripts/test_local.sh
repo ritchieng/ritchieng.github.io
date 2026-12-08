@@ -12,6 +12,7 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$PROJECT_ROOT"
 
 python3 "$PROJECT_ROOT/scripts/build_insights.py"
+python3 "$PROJECT_ROOT/scripts/build_cyber.py"
 
 echo "🚀 Starting local development server..."
 echo "📂 Serving files from: $(pwd)"

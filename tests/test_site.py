@@ -202,6 +202,11 @@ class SiteContractTest(unittest.TestCase):
             check=True,
             cwd=ROOT,
         )
+        subprocess.run(
+            ["python3", str(ROOT / "scripts" / "build_cyber.py")],
+            check=True,
+            cwd=ROOT,
+        )
         cls.pages = sorted(
             path
             for path in ROOT.rglob("*.html")
@@ -215,9 +220,12 @@ class SiteContractTest(unittest.TestCase):
             ROOT / "about" / "index.html",
             ROOT / "404.html",
             ROOT / "insights" / "index.html",
+            ROOT / "cyber" / "index.html",
         }
         for path in (ROOT / "insights" / "digests").glob("????-??-??.md"):
             expected.add(ROOT / "insights" / path.stem / "index.html")
+        for path in (ROOT / "cyber" / "days").glob("????-??-??.md"):
+            expected.add(ROOT / "cyber" / path.stem / "index.html")
         self.assertEqual(set(self.pages), expected)
 
     def test_documents_are_well_formed(self):
@@ -257,7 +265,7 @@ class SiteContractTest(unittest.TestCase):
             self.assertIn('<main id="main" tabindex="-1">', text, path)
             self.assertEqual(len(doc.h1), 1, path)
             self.assertIn('href="#main"', text, path)
-            self.assertEqual(doc.nav_hrefs, ["/", "/about/", "/insights/"], path)
+            self.assertEqual(doc.nav_hrefs, ["/", "/about/", "/insights/", "/cyber/"], path)
             self.assertNotIn("generated agentically", text, path)
             self.assertNotIn("colophon", text, path)
             self.assertNotIn("dx/dt", text, path)
@@ -305,15 +313,17 @@ class SiteContractTest(unittest.TestCase):
         home = self.docs[ROOT / "index.html"]
         about = self.docs[ROOT / "about" / "index.html"]
         insights = self.docs[ROOT / "insights" / "index.html"]
+        cyber = self.docs[ROOT / "cyber" / "index.html"]
         missing = self.docs[ROOT / "404.html"]
         self.assertEqual([item["href"] for item in home.nav_current], ["/"])
         self.assertEqual([item["href"] for item in about.nav_current], ["/about/"])
         self.assertEqual([item["href"] for item in insights.nav_current], ["/insights/"])
+        self.assertEqual([item["href"] for item in cyber.nav_current], ["/cyber/"])
         self.assertEqual(missing.nav_current, [])
         for path, doc in self.docs.items():
             if re.fullmatch(r"\d{4}-\d{2}-\d{2}", path.parent.name):
                 self.assertEqual(doc.nav_current, [], path)
-        for item in home.nav_current + about.nav_current:
+        for item in home.nav_current + about.nav_current + cyber.nav_current:
             self.assertEqual(item["aria-current"], "page")
 
     def test_identity_copy(self):
@@ -597,9 +607,11 @@ class SiteContractTest(unittest.TestCase):
             self.assertIn(f"User-agent: {agent}\nAllow: /", robots)
         root = ET.parse(ROOT / "sitemap.xml").getroot()
         locs = {node.text for node in root.findall("sm:url/sm:loc", SITEMAP_NS)}
-        expected_locs = {f"{ORIGIN}/", f"{ORIGIN}/about/", f"{ORIGIN}/insights/"}
+        expected_locs = {f"{ORIGIN}/", f"{ORIGIN}/about/", f"{ORIGIN}/insights/", f"{ORIGIN}/cyber/"}
         for path in (ROOT / "insights" / "digests").glob("????-??-??.md"):
             expected_locs.add(f"{ORIGIN}/insights/{path.stem}/")
+        for path in (ROOT / "cyber" / "days").glob("????-??-??.md"):
+            expected_locs.add(f"{ORIGIN}/cyber/{path.stem}/")
         self.assertEqual(locs, expected_locs)
         svg = (ROOT / "favicon.svg").read_text(encoding="utf-8")
         self.assertIn("<svg", svg)
@@ -625,6 +637,10 @@ class SiteContractTest(unittest.TestCase):
         self.assertLess(check_at, assemble_at)
         self.assertLess(assemble_at, upload_at)
         self.assertLess(upload_at, deploy_at)
+        assemble = (ROOT / "scripts" / "assemble.sh").read_text(encoding="utf-8")
+        local = (ROOT / "scripts" / "test_local.sh").read_text(encoding="utf-8")
+        self.assertLess(assemble.index("build_insights.py"), assemble.index("build_cyber.py"))
+        self.assertLess(local.index("build_insights.py"), local.index("build_cyber.py"))
         for script in ("manage.sh", "test.sh", "scripts/test_local.sh", "scripts/assemble.sh"):
             completed = subprocess.run(["bash", "-n", str(ROOT / script)], check=False, capture_output=True, text=True)
             self.assertEqual(completed.returncode, 0, completed.stderr)
@@ -648,7 +664,13 @@ class SiteContractTest(unittest.TestCase):
             "fonts/fira-code-latin.woff2",
             "fonts/OFL.txt",
             "insights/index.html",
+            "cyber/index.html",
+            "fonts/deck/IBMPlexSans-Regular.woff2",
+            "fonts/deck/IBMPlexMono-Regular.woff2",
+            "fonts/deck/OFL.txt",
         }
+        for path in (ROOT / "cyber" / "days").glob("????-??-??.md"):
+            expected.add(f"cyber/{path.stem}/index.html")
         for path in (ROOT / "insights" / "digests").glob("????-??-??.md"):
             expected.add(f"insights/{path.stem}/index.html")
             expected.add(f"insights/{path.stem}/slides.pdf")
@@ -681,6 +703,12 @@ class SiteContractTest(unittest.TestCase):
         self.assertIn("](/):", index)
         self.assertIn("](/about/):", index)
         self.assertIn("](/insights/):", index)
+        self.assertIn("](/cyber/):", index)
+        for block in visible_blocks(ROOT / "cyber" / "index.html"):
+            self.assertIn(block, full)
+        for path in sorted((ROOT / "cyber").glob("????-??-??/index.html")):
+            for block in visible_blocks(path):
+                self.assertIn(block, full, path)
         self.assertIn("](/llms-full.txt):", index)
         self.assertIn("CEO Technical Advisor", index)
         self.assertNotIn("Chief Executive Officer", index)
@@ -902,6 +930,161 @@ class SiteContractTest(unittest.TestCase):
                             starts_clean(row["what"]),
                             f"{path.stem} slide {index} row starts mid-sentence: {row['when']} | {row['what'][:80]}",
                         )
+
+    def test_cyber_archive(self):
+        import sys
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_cyber import (
+            INDEX_INTRO,
+            SECTION_ORDER,
+            parse_blocks,
+            parse_sections,
+            render_day,
+            render_index,
+        )
+
+        self.assertEqual(SECTION_ORDER, ("Morning lesson", "Evening lesson"))
+        self.assertNotIn("Cyber Daily", SECTION_ORDER)
+        morning = parse_sections("## Morning lesson\n\nCheck aud.\n")
+        self.assertEqual([name for name, _ in morning], ["Morning lesson"])
+        evening = parse_sections("## Evening lesson\n\nRead the log.\n")
+        self.assertEqual([name for name, _ in evening], ["Evening lesson"])
+        both = parse_sections("## Morning lesson\n\nOne.\n\n## Evening lesson\n\nTwo.\n")
+        self.assertEqual([name for name, _ in both], ["Morning lesson", "Evening lesson"])
+        self.assertEqual(parse_sections(""), [])
+        for body in (
+            "## Evening lesson\n\nTwo.\n\n## Morning lesson\n\nOne.\n",
+            "## Cyber Daily\n\nA note.\n",
+            "Loose line.\n\n## Morning lesson\n\nOne.\n",
+            "## Morning lesson\n\n",
+            "## Morning lesson\n\nOne.\n\n## Morning lesson\n\nAgain.\n",
+        ):
+            with self.assertRaises(SystemExit):
+                parse_sections(body)
+
+        index_html, _plain = render_index(
+            [
+                {"date": "2026-11-02", "title": "Older day", "teaser": "o" * 60, "sections": []},
+                {"date": "2026-12-07", "title": "Newer day", "teaser": "n" * 60, "sections": []},
+            ]
+        )
+        self.assertLess(index_html.index("/cyber/2026-12-07/"), index_html.index("/cyber/2026-11-02/"))
+        self.assertIn(INDEX_INTRO, index_html)
+        self.assertNotIn("cyber-intro", index_html)
+        index_main = index_html.split("<main", 1)[1].split("</main>", 1)[0]
+        self.assertNotIn(INDEX_INTRO, index_main)
+        self.assertNotIn("Cyber Daily", index_html)
+        self.assertEqual(len(INDEX_INTRO), 94)
+
+        day_html, plain = render_day(
+            {
+                "date": "2026-12-07",
+                "title": "Valid token, wrong app",
+                "teaser": (
+                    "A good signature doesn't mean the token was meant for you. "
+                    "How to check the audience, and how an agent verifies it."
+                ),
+                "sections": [
+                    (
+                        "Morning lesson",
+                        [
+                            ("p", "Check `aud`, `iss`, and `exp`."),
+                            (
+                                "p",
+                                "See [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation).",
+                            ),
+                        ],
+                    ),
+                    (
+                        "Evening lesson",
+                        [
+                            (
+                                "p",
+                                "`auth.login ok sub=8812 aud=app-billing client=app-portal`",
+                            ),
+                            (
+                                "p",
+                                "See [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.3).",
+                            ),
+                        ],
+                    ),
+                ],
+            }
+        )
+        self.assertLess(day_html.index("<h2>Morning lesson</h2>"), day_html.index("<h2>Evening lesson</h2>"))
+        self.assertNotIn("Cyber Daily", day_html)
+        self.assertNotIn("/js/insights.js", day_html)
+        self.assertIn('href="/cyber/">/cyber</a>', day_html)
+        self.assertNotIn('aria-current="page"', day_html)
+        self.assertIn("auth.login ok sub=8812 aud=app-billing client=app-portal", day_html)
+        self.assertIn('rel="noopener noreferrer"', day_html)
+        self.assertIn('target="_blank"', day_html)
+        self.assertIn("Check aud, iss, and exp.", plain)
+        self.assertIn("Valid token, wrong app", plain)
+
+        flow = parse_blocks(
+            "Both can be true.\n\n```flow\nAva | Connect my docs\nLeo | Already signed in\n```\n"
+        )
+        self.assertEqual(flow[0], ("p", "Both can be true."))
+        self.assertEqual(
+            flow[1],
+            ("flow", [("Ava", "Connect my docs"), ("Leo", "Already signed in")]),
+        )
+        flow_html = render_day(
+            {
+                "date": "2026-12-07",
+                "title": "Valid OAuth response. Wrong user.",
+                "teaser": "If Ava's callback lands in Leo's session, save nothing and start over.",
+                "sections": [("Morning lesson", flow)],
+            }
+        )[0]
+        self.assertIn('<ol class="cyber-flow">', flow_html)
+        self.assertLess(flow_html.index("Connect my docs"), flow_html.index("Already signed in"))
+        self.assertEqual(flow_html.count('class="is-stop"'), 1)
+        stop = flow_html.split('class="is-stop"', 1)[1].split("</li>", 1)[0]
+        self.assertIn("Already signed in", stop)
+        self.assertNotIn("Connect my docs", stop)
+        for broken in (
+            "```flow\nAva | Connect my docs\n```\n",
+            "```flow\nAva | Connect my docs\nLeo | Already signed in\n",
+            "```flow\nOnly one line\n```\n",
+            "```\nAva | Connect my docs\n```\n",
+        ):
+            with self.assertRaises(SystemExit):
+                parse_blocks(broken)
+
+        page = ROOT / "cyber" / "index.html"
+        text = page.read_text(encoding="utf-8")
+        doc = self.docs[page]
+        self.assertIn(INDEX_INTRO, text)
+        self.assertNotIn("cyber-intro", text)
+        self.assertNotIn(INDEX_INTRO, text.split("<main", 1)[1])
+        self.assertEqual(doc.meta(name="description"), INDEX_INTRO)
+        self.assertGreaterEqual(len(doc.meta(name="description")), 50)
+        self.assertLessEqual(len(doc.meta(name="description")), 160)
+        self.assertIn('class="cyber-sheet"', text)
+        self.assertNotIn("Cyber Daily", text)
+        self.assertNotIn("/js/insights.js", text)
+        guide = (ROOT / "CYBER.md").read_text(encoding="utf-8")
+        self.assertIn("python3 scripts/build_cyber.py", guide)
+        self.assertIn("## Morning lesson", guide)
+        self.assertIn("## Evening lesson", guide)
+        self.assertIn("Write like a post on X", guide)
+        self.assertIn("Keep the references", guide)
+        self.assertIn("A valid response can still belong to the wrong person.", guide)
+        self.assertIn("```flow", guide)
+        self.assertIn("Who | What", guide)
+        self.assertNotIn("8:30", guide)
+        self.assertNotIn("Sydney", guide)
+        self.assertNotIn("Cyber Daily", guide)
+        self.assertNotRegex(guide.lower(), r"\bbrief\b")
+        for token in ("#0e1014", "#f3f0e8", "#9b968c", "#e8a54b", "#7eb8b0", "IBM Plex"):
+            self.assertIn(token, guide)
+            self.assertIn(token, (ROOT / "css" / "styles.css").read_text(encoding="utf-8"))
+        css = (ROOT / "css" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('url("/fonts/deck/IBMPlexSans-Regular.woff2")', css)
+        self.assertIn('url("/fonts/deck/IBMPlexMono-Regular.woff2")', css)
 
 
 def pdf_page_text(pdf: Path, index: int) -> str:
