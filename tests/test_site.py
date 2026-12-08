@@ -935,7 +935,14 @@ class SiteContractTest(unittest.TestCase):
         import sys
 
         sys.path.insert(0, str(ROOT / "scripts"))
-        from build_cyber import INDEX_INTRO, SECTION_ORDER, parse_sections, render_day, render_index
+        from build_cyber import (
+            INDEX_INTRO,
+            SECTION_ORDER,
+            parse_blocks,
+            parse_sections,
+            render_day,
+            render_index,
+        )
 
         self.assertEqual(SECTION_ORDER, ("Morning lesson", "Evening lesson"))
         self.assertNotIn("Cyber Daily", SECTION_ORDER)
@@ -1013,6 +1020,37 @@ class SiteContractTest(unittest.TestCase):
         self.assertIn("Check aud, iss, and exp.", plain)
         self.assertIn("Valid token, wrong app", plain)
 
+        flow = parse_blocks(
+            "Both can be true.\n\n```flow\nAva | Connect my docs\nLeo | Already signed in\n```\n"
+        )
+        self.assertEqual(flow[0], ("p", "Both can be true."))
+        self.assertEqual(
+            flow[1],
+            ("flow", [("Ava", "Connect my docs"), ("Leo", "Already signed in")]),
+        )
+        flow_html = render_day(
+            {
+                "date": "2026-12-07",
+                "title": "Valid OAuth response. Wrong user.",
+                "teaser": "If Ava's callback lands in Leo's session, save nothing and start over.",
+                "sections": [("Morning lesson", flow)],
+            }
+        )[0]
+        self.assertIn('<ol class="cyber-flow">', flow_html)
+        self.assertLess(flow_html.index("Connect my docs"), flow_html.index("Already signed in"))
+        self.assertEqual(flow_html.count('class="is-stop"'), 1)
+        stop = flow_html.split('class="is-stop"', 1)[1].split("</li>", 1)[0]
+        self.assertIn("Already signed in", stop)
+        self.assertNotIn("Connect my docs", stop)
+        for broken in (
+            "```flow\nAva | Connect my docs\n```\n",
+            "```flow\nAva | Connect my docs\nLeo | Already signed in\n",
+            "```flow\nOnly one line\n```\n",
+            "```\nAva | Connect my docs\n```\n",
+        ):
+            with self.assertRaises(SystemExit):
+                parse_blocks(broken)
+
         page = ROOT / "cyber" / "index.html"
         text = page.read_text(encoding="utf-8")
         doc = self.docs[page]
@@ -1027,6 +1065,13 @@ class SiteContractTest(unittest.TestCase):
         self.assertIn("python3 scripts/build_cyber.py", guide)
         self.assertIn("## Morning lesson", guide)
         self.assertIn("## Evening lesson", guide)
+        self.assertIn("Write like a post on X", guide)
+        self.assertIn("Keep the references", guide)
+        self.assertIn("A valid response can still belong to the wrong person.", guide)
+        self.assertIn("```flow", guide)
+        self.assertIn("Who | What", guide)
+        self.assertNotIn("8:30", guide)
+        self.assertNotIn("Sydney", guide)
         self.assertNotIn("Cyber Daily", guide)
         self.assertNotRegex(guide.lower(), r"\bbrief\b")
         for token in ("#0e1014", "#f3f0e8", "#9b968c", "#e8a54b", "#7eb8b0", "IBM Plex"):

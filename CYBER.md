@@ -16,18 +16,28 @@ teaser: One sentence, 50 to 160 characters. It is the page description. Do not p
 
 `date` must match the filename. `title` and `teaser` are required. `teaser` is the page description, 50 to 160 characters, with no count.
 
-The body is plain markdown with links. Paragraphs, lists, `inline code`, `**bold**`, `*emphasis*`, and `[label](https://example.com)` links are published. Images are not.
+The body is plain markdown with links. Paragraphs, lists, a flow, `inline code`, `**bold**`, `*emphasis*`, and `[label](https://example.com)` links are published. Images are not.
+
+A flow is how a note shows the path. Two to six steps. Each step is `Who | What`. The last step is the outcome.
+
+````
+```flow
+Ava | Hits "Connect my docs."
+Provider | Sends the browser back
+Leo | Already signed in
+```
+````
 
 The body has up to two sections, in this order. Either section may be absent. A file can start with the morning section and gain the evening section later the same day.
 
 ```markdown
 ## Morning lesson
 
-8:30am Sydney. A pentest concept from the defender's side.
+What the defender should notice. Plain words.
 
 ## Evening lesson
 
-5pm Sydney. How a read-only agent verifies a control.
+What a read-only agent can check.
 ```
 
 There is no slide deck. Do not add a third section.
@@ -54,7 +64,13 @@ The page shell matches Insights: the same nav, terminal prompt, and stylesheet. 
 
 ## Voice
 
-- Write short declarative sentences. One claim, then a full stop.
-- Use periods, commas, and parentheses. No em dashes.
+Write like a post on X. Punchy. Someone should be able to retell it after one read.
+
+- Lead with the collision in a sentence a reader gets on the first pass. "A valid response can still belong to the wrong person."
+- Name the people and the click. Ask one question, then answer it.
+- End on the test. Say what to mock, and what must not happen.
+- The page date is enough. Do not add a clock time or a city.
+- Keep the references. Put the spec or RFC on its own line.
+- Periods, commas, and parentheses. No em dashes.
 - No "notably", "landscape", "delve", or "game-changer".
-- The build rejects those, and it rejects a teaser outside 50 to 160 characters.
+- The build rejects those words, and a teaser outside 50 to 160 characters. It does not grade tone.

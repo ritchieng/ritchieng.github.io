@@ -682,6 +682,67 @@ html.deck-open body {
   margin: 0.25rem 0;
 }
 
+.cyber-sheet .cyber-flow {
+  list-style: none;
+  margin: 0.75rem 0 0.15rem;
+  padding: 0.15rem 0 0;
+}
+
+.cyber-sheet .cyber-flow li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0.85rem 1.2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cyber-sheet .cyber-flow li:last-child {
+  padding-bottom: 0;
+}
+
+.cyber-sheet .cyber-flow li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.42rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: #7eb8b0;
+}
+
+.cyber-sheet .cyber-flow li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0.18rem;
+  top: 0.95rem;
+  bottom: 0;
+  width: 1px;
+  background: rgba(126, 184, 176, 0.55);
+}
+
+.cyber-sheet .cyber-flow li.is-stop::before {
+  background: #e8a54b;
+}
+
+.cyber-flow-who,
+.cyber-flow-what {
+  display: inline;
+  font-size: 0.95rem;
+}
+
+.cyber-flow-who {
+  margin: 0 0.45rem 0 0;
+  color: #e8a54b;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.cyber-flow-what {
+  color: #f3f0e8;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
 .cyber-days {
   margin-top: 0.85rem;
 }

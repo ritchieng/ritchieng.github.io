@@ -180,6 +180,33 @@ def inline_html(text: str) -> str:
     return "".join(parts)
 
 
+FLOW_FENCE = "```flow"
+FLOW_END = "```"
+
+
+def parse_flow(lines: list[str], index: int) -> tuple[list[tuple[str, str]], int]:
+    index += 1
+    steps: list[tuple[str, str]] = []
+    while index < len(lines) and lines[index].strip() != FLOW_END:
+        step = lines[index].strip()
+        index += 1
+        if not step:
+            continue
+        if step.startswith("```"):
+            fail("a flow step cannot open another fence")
+        if "|" not in step:
+            fail("a flow step needs Who | What")
+        who, what = (part.strip() for part in step.split("|", 1))
+        if not who or not what:
+            fail("a flow step needs Who | What")
+        steps.append((who, what))
+    if index >= len(lines) or lines[index].strip() != FLOW_END:
+        fail("a flow block is not closed")
+    if not 2 <= len(steps) <= 6:
+        fail(f"a flow needs 2 to 6 steps, got {len(steps)}")
+    return steps, index + 1
+
+
 def parse_blocks(markdown: str) -> list[tuple]:
     if "![" in markdown:
         fail("images are not published on Cyber pages")
@@ -188,9 +215,16 @@ def parse_blocks(markdown: str) -> list[tuple]:
     index = 0
     while index < len(lines):
         line = lines[index]
-        if not line.strip():
+        stripped = line.strip()
+        if not stripped:
             index += 1
             continue
+        if stripped == FLOW_FENCE:
+            steps, index = parse_flow(lines, index)
+            blocks.append(("flow", steps))
+            continue
+        if stripped.startswith("```"):
+            fail(f"unknown fence {stripped}")
         if line.startswith("## "):
             fail("a section cannot contain another ## heading")
         if line.startswith("### "):
@@ -211,11 +245,11 @@ def parse_blocks(markdown: str) -> list[tuple]:
                 index += 1
             blocks.append(("ol", items))
             continue
-        paragraph = [line.strip()]
+        paragraph = [stripped]
         index += 1
         while index < len(lines) and lines[index].strip() and not lines[index].startswith(
             ("- ", "### ", "## ")
-        ) and not re.match(r"\d+\. ", lines[index]):
+        ) and not re.match(r"\d+\. ", lines[index]) and not lines[index].strip().startswith("```"):
             paragraph.append(lines[index].strip())
             index += 1
         blocks.append(("p", " ".join(paragraph)))
@@ -234,6 +268,20 @@ def blocks_html(blocks: list[tuple]) -> str:
         elif kind == "ul":
             items = "\n".join(f"            <li>{inline_html(item)}</li>" for item in value)
             chunks.append(f"          <ul>\n{items}\n          </ul>")
+        elif kind == "flow":
+            rows = []
+            last = len(value) - 1
+            for step, (who, what) in enumerate(value):
+                marker = ' class="is-stop"' if step == last else ""
+                rows.append(
+                    f"            <li{marker}>\n"
+                    f'              <span class="cyber-flow-who">{inline_html(who)}</span>\n'
+                    f'              <span class="cyber-flow-what">{inline_html(what)}</span>\n'
+                    "            </li>"
+                )
+            chunks.append(
+                '          <ol class="cyber-flow">\n' + "\n".join(rows) + "\n          </ol>"
+            )
         else:
             items = "\n".join(f"            <li>{inline_html(item)}</li>" for item in value)
             chunks.append(f"          <ol>\n{items}\n          </ol>")
@@ -245,6 +293,8 @@ def blocks_plain(blocks: list[tuple]) -> list[str]:
     for kind, value in blocks:
         if kind in {"h3", "p"}:
             lines.append(inline_plain(value))
+        elif kind == "flow":
+            lines.extend(f"{inline_plain(who)}. {inline_plain(what)}" for who, what in value)
         else:
             lines.extend(inline_plain(item) for item in value)
     return lines
