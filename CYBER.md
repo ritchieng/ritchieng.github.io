@@ -1,8 +1,6 @@
 # Cyber
 
-Each day is a page at `/cyber/YYYY-MM-DD/`, built from `cyber/days/YYYY-MM-DD.md`. The index is `/cyber/`. It lists the date, the title, and the teaser, newest first.
-
-The index intro is: Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+Each day is a page at `/cyber/YYYY-MM-DD/`, built from `cyber/days/YYYY-MM-DD.md`. The index is `/cyber/`. It lists the date, the title, and the teaser, newest first. It does not print an intro paragraph.
 
 ## File
 

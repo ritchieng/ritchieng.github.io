@@ -971,6 +971,9 @@ class SiteContractTest(unittest.TestCase):
         )
         self.assertLess(index_html.index("/cyber/2026-12-07/"), index_html.index("/cyber/2026-11-02/"))
         self.assertIn(INDEX_INTRO, index_html)
+        self.assertNotIn("cyber-intro", index_html)
+        index_main = index_html.split("<main", 1)[1].split("</main>", 1)[0]
+        self.assertNotIn(INDEX_INTRO, index_main)
         self.assertNotIn("Cyber Daily", index_html)
         self.assertEqual(len(INDEX_INTRO), 94)
 
@@ -1055,6 +1058,8 @@ class SiteContractTest(unittest.TestCase):
         text = page.read_text(encoding="utf-8")
         doc = self.docs[page]
         self.assertIn(INDEX_INTRO, text)
+        self.assertNotIn("cyber-intro", text)
+        self.assertNotIn(INDEX_INTRO, text.split("<main", 1)[1])
         self.assertEqual(doc.meta(name="description"), INDEX_INTRO)
         self.assertGreaterEqual(len(doc.meta(name="description")), 50)
         self.assertLessEqual(len(doc.meta(name="description")), 160)

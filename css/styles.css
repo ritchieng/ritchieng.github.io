@@ -618,12 +618,6 @@ html.deck-open body {
   margin: 0 0 0.4rem;
 }
 
-.output-text .cyber-sheet .cyber-intro {
-  font-family: "IBM Plex Sans", sans-serif;
-  color: #f3f0e8;
-  margin: 0;
-}
-
 .output-text .cyber-sheet .cyber-kicker {
   font-family: "IBM Plex Mono", monospace;
   color: #9b968c;
@@ -644,10 +638,6 @@ html.deck-open body {
   font-family: "IBM Plex Sans", sans-serif;
   color: #f3f0e8;
   margin: 0.7rem 0 0;
-}
-
-.output-text .cyber-sheet .cyber-intro {
-  margin-top: 0;
 }
 
 .cyber-sheet a {
@@ -744,7 +734,7 @@ html.deck-open body {
 }
 
 .cyber-days {
-  margin-top: 0.85rem;
+  margin-top: 0;
 }
 
 .cyber-days li + li {

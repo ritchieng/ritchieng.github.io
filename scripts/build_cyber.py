@@ -451,8 +451,7 @@ def render_index(days: list[dict]) -> tuple[str, list[str]]:
       </div>
       <div class="bash-output output-text">
         <div class="cyber-sheet">
-          <h1 class="visually-hidden">Cyber</h1>
-          <p class="cyber-intro">{esc(INDEX_INTRO, quote=False)}</p>{listing}
+          <h1 class="visually-hidden">Cyber</h1>{listing}
         </div>
       </div>
     </div>
