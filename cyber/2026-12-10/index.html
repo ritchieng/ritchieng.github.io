@@ -106,6 +106,11 @@
           </ol>
           <p>Whose network access was used? The server's, not Ava's.</p>
           <p>This is server-side request forgery. Check that outbound fetches use an allowlist, resolve the address before connecting, and block internal ranges and cloud metadata addresses, including after redirects.</p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>An agent can check whether a fetch left the allowlist without making one.</p>
+          <p>The test: mock a preview request for a link that redirects to an internal address. The fetch must be blocked, and no request may reach the internal service.</p>
           <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP SSRF Prevention Cheat Sheet</a></p>
         </section>
         </article>
