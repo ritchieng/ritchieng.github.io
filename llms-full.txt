@@ -86,9 +86,31 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-10
+The server fetched it for them
+A link preview feature can make your server reach places the user never could. Here is the trust boundary to check.
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# The server fetched it for them
+
+https://www.ritchieng.com/cyber/2026-12-10/
+
+The server fetched it for them
+10 December 2026
+Morning lesson
+A URL from a user is a request your server makes for them.
+Ava. Pastes a link into "Preview this page."
+App server. Fetches the link from inside the network
+Internal service. Answers, because it trusts the server
+Ava. Sees the preview
+Whose network access was used? The server's, not Ava's.
+This is server-side request forgery. Check that outbound fetches use an allowlist, resolve the address before connecting, and block internal ranges and cloud metadata addresses, including after redirects.
+Evening lesson
+An agent can check whether a fetch left the allowlist without making one.
+The test: mock a preview request for a link that redirects to an internal address. The fetch must be blocked, and no request may reach the internal service.
+OWASP SSRF Prevention Cheat Sheet
 
 # Valid OAuth response. Wrong user.
 
