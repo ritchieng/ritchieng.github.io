@@ -106,6 +106,11 @@
           </ol>
           <p>Who wrote the code that ran? Not Leo's team.</p>
           <p>This is dependency confusion. Check that internal packages come only from the private feed, that names are scoped or reserved on the public registry, and that lockfiles pin versions and hashes.</p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>An agent with read-only access can check the feed config without installing anything.</p>
+          <p>The test: mock a build that asks both registries for "acme-billing-utils". The private feed must win, and the public package must never install, even at a higher version.</p>
           <p><a href="https://azure.microsoft.com/en-us/resources/3-ways-to-mitigate-risk-using-private-package-feeds/" target="_blank" rel="noopener noreferrer">Microsoft: mitigating risk with private package feeds</a></p>
         </section>
         </article>
