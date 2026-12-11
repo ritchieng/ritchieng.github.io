@@ -86,12 +86,34 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-11
+Two registries, one package name
+A build that checks a public and a private registry can install the wrong package. Here is what to check in your feeds.
 2026-12-10
 The server fetched it for them
 A link preview feature can make your server reach places the user never could. Here is the trust boundary to check.
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# Two registries, one package name
+
+https://www.ritchieng.com/cyber/2026-12-11/
+
+Two registries, one package name
+11 December 2026
+Morning lesson
+A package name can point to two places.
+Leo. Adds "acme-billing-utils" to the build
+Build server. Asks the public registry and the private one
+Public registry. Has a package with the same name and a higher version
+Build server. Installs the public one
+Who wrote the code that ran? Not Leo's team.
+This is dependency confusion. Check that internal packages come only from the private feed, that names are scoped or reserved on the public registry, and that lockfiles pin versions and hashes.
+Evening lesson
+An agent with read-only access can check the feed config without installing anything.
+The test: mock a build that asks both registries for "acme-billing-utils". The private feed must win, and the public package must never install, even at a higher version.
+Microsoft: mitigating risk with private package feeds
 
 # The server fetched it for them
 
