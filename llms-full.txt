@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-15
+The log that names the agent but not the person
+An agent deleted a record and the log only says the agent did it. Log who asked, what ran, and what changed, so you can trace it.
 2026-12-12
 The ticket told the agent to share it
 An AI agent that reads untrusted text and holds write tools can follow hidden instructions inside data. Here is what to separate.
@@ -98,6 +101,22 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# The log that names the agent but not the person
+
+https://www.ritchieng.com/cyber/2026-12-15/
+
+The log that names the agent but not the person
+15 December 2026
+Morning lesson
+A log that says "the agent did it" can't tell you who asked.
+Ava. Asks a support agent to close old tickets
+Agent. Closes forty tickets with its service account
+Leo. Sees one customer ticket was closed by mistake
+Log. Records only "service-agent closed ticket"
+Who asked for it? The log can't say.
+Every agent action needs the requesting user, the tool called, the target, and a request ID that links them. Without those, you can't trace a bad change or undo it with confidence.
+OWASP Logging Cheat Sheet
 
 # The ticket told the agent to share it
 
