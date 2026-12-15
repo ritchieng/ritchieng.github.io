@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-16
+One failure per account
+A lockout rule that tallies failures per account can miss one attacker who tries a single password across many accounts.
 2026-12-14
 A helper token that can do too much
 A support agent only needed to read tickets, but its token could also delete them. Check what each token can do, not what it is for.
@@ -101,6 +104,22 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# One failure per account
+
+https://www.ritchieng.com/cyber/2026-12-16/
+
+One failure per account
+16 December 2026
+Morning lesson
+A rule can be right for one account and blind to the whole attack.
+Mia. Tries one common password on 500 accounts
+Login service. Logs 500 single failures
+Alert rule. Waits for five failures per account
+Security team. Gets no alert
+Why was it quiet? The rule counted per account, and the pattern spans accounts.
+Hunt across accounts too. Group failed logins by source, by time window, and by how many different users each source tried.
+OWASP on password spraying
 
 # A helper token that can do too much
 
