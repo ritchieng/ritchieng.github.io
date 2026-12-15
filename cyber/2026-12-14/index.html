@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A helper token that can do too much | Ritchie Ng</title>
+  <meta name="description" content="A support agent only needed to read tickets, but its token could also delete them. Check what each token can do, not what it is for.">
+  <meta name="author" content="Ritchie Ng">
+  <meta name="theme-color" content="#101216">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="A helper token that can do too much | Ritchie Ng">
+  <meta name="twitter:description" content="A support agent only needed to read tickets, but its token could also delete them. Check what each token can do, not what it is for.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="tdm-reservation" content="0">
+  <meta property="og:site_name" content="Ritchie Ng">
+  <meta property="og:locale" content="en_US">
+  <link rel="me" href="https://github.com/ritchieng">
+  <link rel="me" href="https://www.linkedin.com/in/ritchieng">
+  <link rel="me" href="https://scholar.google.com/citations?user=-EJMOpYAAAAJ&amp;hl=en">
+  <link rel="describedby" href="/llms.txt" type="text/markdown">
+  <link rel="alternate" href="/llms-full.txt" type="text/markdown" title="Complete site text">
+  <meta property="og:title" content="A helper token that can do too much | Ritchie Ng">
+  <meta property="og:description" content="A support agent only needed to read tickets, but its token could also delete them. Check what each token can do, not what it is for.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.ritchieng.com/cyber/2026-12-14/">
+  <link rel="canonical" href="https://www.ritchieng.com/cyber/2026-12-14/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fira-code-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://www.ritchieng.com/cyber/2026-12-14/#post",
+      "headline": "A helper token that can do too much",
+      "description": "A support agent only needed to read tickets, but its token could also delete them. Check what each token can do, not what it is for.",
+      "datePublished": "2026-12-14",
+      "inLanguage": "en",
+      "url": "https://www.ritchieng.com/cyber/2026-12-14/",
+      "mainEntityOfPage": "https://www.ritchieng.com/cyber/2026-12-14/",
+      "author": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "publisher": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "isPartOf": {
+        "@id": "https://www.ritchieng.com/#website"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+  <canvas class="field" width="1" height="1" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="container">
+    <nav class="menu" aria-label="Pages">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~</span>$ ls
+      </div>
+      <div class="output-text">
+        <a href="/">/home</a>
+        <a href="/about/">/about</a>
+        <a href="/insights/">/insights</a>
+        <a href="/cyber/">/cyber</a>
+      </div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+    <div class="bash-block">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ cat 2026-12-14.md
+      </div>
+      <div class="bash-output output-text">
+        <article class="cyber-sheet">
+          <h1>A helper token that can do too much</h1>
+          <p class="cyber-kicker"><time datetime="2026-12-14">14 December 2026</time></p>
+        <section>
+          <h2>Morning lesson</h2>
+          <p>A helper only needs to read, but its token can also delete.</p>
+          <ol class="cyber-flow">
+            <li>
+              <span class="cyber-flow-who">Mia</span>
+              <span class="cyber-flow-what">Gives a support agent one API token</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">Agent</span>
+              <span class="cyber-flow-what">Summarises a ticket, read only in practice</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">Noah</span>
+              <span class="cyber-flow-what">Pastes a bad link into the ticket</span>
+            </li>
+            <li class="is-stop">
+              <span class="cyber-flow-who">Agent</span>
+              <span class="cyber-flow-what">Holds delete rights it never needed</span>
+            </li>
+          </ol>
+          <p>Who limits the damage? The token scope, not the agent's good intentions.</p>
+          <p>List every action each token allows and compare it with what the job needs. Split read and write into separate tokens, and set an expiry. If a scope is wider than the task, shrink it before anything goes wrong.</p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>The test: give a mocked read-only job a token with a delete scope. List the token's scopes and flag any the job never uses. The delete scope must be flagged, and no delete call may be made.</p>
+          <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP Authorization Cheat Sheet, least privilege</a></p>
+        </section>
+        </article>
+      </div>
+    </div>
+    <div class="bash-line">
+      <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ <span class="cursor" aria-hidden="true">|</span>
+    </div>
+    </main>
+  </div>
+  <script src="/js/field.js" defer></script>
+</body>
+</html>

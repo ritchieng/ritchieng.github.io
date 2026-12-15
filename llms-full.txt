@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-14
+A helper token that can do too much
+A support agent only needed to read tickets, but its token could also delete them. Check what each token can do, not what it is for.
 2026-12-12
 The ticket told the agent to share it
 An AI agent that reads untrusted text and holds write tools can follow hidden instructions inside data. Here is what to separate.
@@ -98,6 +101,24 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# A helper token that can do too much
+
+https://www.ritchieng.com/cyber/2026-12-14/
+
+A helper token that can do too much
+14 December 2026
+Morning lesson
+A helper only needs to read, but its token can also delete.
+Mia. Gives a support agent one API token
+Agent. Summarises a ticket, read only in practice
+Noah. Pastes a bad link into the ticket
+Agent. Holds delete rights it never needed
+Who limits the damage? The token scope, not the agent's good intentions.
+List every action each token allows and compare it with what the job needs. Split read and write into separate tokens, and set an expiry. If a scope is wider than the task, shrink it before anything goes wrong.
+Evening lesson
+The test: give a mocked read-only job a token with a delete scope. List the token's scopes and flag any the job never uses. The delete scope must be flagged, and no delete call may be made.
+OWASP Authorization Cheat Sheet, least privilege
 
 # The ticket told the agent to share it
 
