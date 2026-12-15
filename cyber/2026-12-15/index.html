@@ -106,7 +106,13 @@
           </ol>
           <p>Who asked for it? The log can't say.</p>
           <p>Every agent action needs the requesting user, the tool called, the target, and a request ID that links them. Without those, you can't trace a bad change or undo it with confidence.</p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can audit the trail without touching a ticket.</p>
+          <p>The test: mock Ava asking an agent to close one ticket, then read the log entry. It must name Ava, the tool, the ticket, and one request ID. An entry that says only "service-agent closed ticket" must fail. No real ticket gets closed.</p>
           <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP Logging Cheat Sheet</a></p>
+          <p><a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final" target="_blank" rel="noopener noreferrer">NIST SP 800-53 Rev. 5, AU-3 Content of Audit Records</a></p>
         </section>
         </article>
       </div>

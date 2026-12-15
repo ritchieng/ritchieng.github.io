@@ -116,7 +116,11 @@ Leo. Sees one customer ticket was closed by mistake
 Log. Records only "service-agent closed ticket"
 Who asked for it? The log can't say.
 Every agent action needs the requesting user, the tool called, the target, and a request ID that links them. Without those, you can't trace a bad change or undo it with confidence.
+Evening lesson
+A read-only agent can audit the trail without touching a ticket.
+The test: mock Ava asking an agent to close one ticket, then read the log entry. It must name Ava, the tool, the ticket, and one request ID. An entry that says only "service-agent closed ticket" must fail. No real ticket gets closed.
 OWASP Logging Cheat Sheet
+NIST SP 800-53 Rev. 5, AU-3 Content of Audit Records
 
 # The ticket told the agent to share it
 
