@@ -106,7 +106,13 @@
           </ol>
           <p>Why was it quiet? The rule counted per account, and the pattern spans accounts.</p>
           <p>Hunt across accounts too. Group failed logins by source, by time window, and by how many different users each source tried.</p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can hunt the spray from login logs alone.</p>
+          <p>The test: mock Mia trying one password once on each of 500 accounts. The per-account rule stays quiet. The cross-account query must flag Mia's source. No real account gets locked, and nobody logs in.</p>
           <p><a href="https://owasp.org/www-community/attacks/Password_Spraying_Attack" target="_blank" rel="noopener noreferrer">OWASP on password spraying</a></p>
+          <p><a href="https://attack.mitre.org/techniques/T1110/003/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK, Password Spraying (T1110.003)</a></p>
         </section>
         </article>
       </div>
