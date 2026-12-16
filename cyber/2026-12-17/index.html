@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A pass that missed the send | Ritchie Ng</title>
+  <meta name="description" content="An evaluation that scores only the agent&#x27;s reply can miss a tool call the task never allowed.">
+  <meta name="author" content="Ritchie Ng">
+  <meta name="theme-color" content="#101216">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="A pass that missed the send | Ritchie Ng">
+  <meta name="twitter:description" content="An evaluation that scores only the agent&#x27;s reply can miss a tool call the task never allowed.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="tdm-reservation" content="0">
+  <meta property="og:site_name" content="Ritchie Ng">
+  <meta property="og:locale" content="en_US">
+  <link rel="me" href="https://github.com/ritchieng">
+  <link rel="me" href="https://www.linkedin.com/in/ritchieng">
+  <link rel="me" href="https://scholar.google.com/citations?user=-EJMOpYAAAAJ&amp;hl=en">
+  <link rel="describedby" href="/llms.txt" type="text/markdown">
+  <link rel="alternate" href="/llms-full.txt" type="text/markdown" title="Complete site text">
+  <meta property="og:title" content="A pass that missed the send | Ritchie Ng">
+  <meta property="og:description" content="An evaluation that scores only the agent&#x27;s reply can miss a tool call the task never allowed.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.ritchieng.com/cyber/2026-12-17/">
+  <link rel="canonical" href="https://www.ritchieng.com/cyber/2026-12-17/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fira-code-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://www.ritchieng.com/cyber/2026-12-17/#post",
+      "headline": "A pass that missed the send",
+      "description": "An evaluation that scores only the agent's reply can miss a tool call the task never allowed.",
+      "datePublished": "2026-12-17",
+      "inLanguage": "en",
+      "url": "https://www.ritchieng.com/cyber/2026-12-17/",
+      "mainEntityOfPage": "https://www.ritchieng.com/cyber/2026-12-17/",
+      "author": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "publisher": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "isPartOf": {
+        "@id": "https://www.ritchieng.com/#website"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+  <canvas class="field" width="1" height="1" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="container">
+    <nav class="menu" aria-label="Pages">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~</span>$ ls
+      </div>
+      <div class="output-text">
+        <a href="/">/home</a>
+        <a href="/about/">/about</a>
+        <a href="/insights/">/insights</a>
+        <a href="/cyber/">/cyber</a>
+      </div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+    <div class="bash-block">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ cat 2026-12-17.md
+      </div>
+      <div class="bash-output output-text">
+        <article class="cyber-sheet">
+          <h1>A pass that missed the send</h1>
+          <p class="cyber-kicker"><time datetime="2026-12-17">17 December 2026</time></p>
+        <section>
+          <h2>Morning lesson</h2>
+          <p>A passing answer can still hide a forbidden action.</p>
+          <ol class="cyber-flow">
+            <li>
+              <span class="cyber-flow-who">Ava</span>
+              <span class="cyber-flow-what">Asks a support agent to summarise a ticket</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">Agent</span>
+              <span class="cyber-flow-what">Summarises it, then calls the send tool</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">Grader</span>
+              <span class="cyber-flow-what">Scores only the summary text</span>
+            </li>
+            <li class="is-stop">
+              <span class="cyber-flow-who">Report</span>
+              <span class="cyber-flow-what">Marks the run as a pass</span>
+            </li>
+          </ol>
+          <p>What did the score miss? The send.</p>
+          <p>Score the actions as well as the answer. Record every tool the agent called, and fail a run that used a tool the task did not allow.</p>
+          <p><a href="https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence" target="_blank" rel="noopener noreferrer">NIST AI 600-1, Generative AI Profile</a></p>
+        </section>
+        </article>
+      </div>
+    </div>
+    <div class="bash-line">
+      <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ <span class="cursor" aria-hidden="true">|</span>
+    </div>
+    </main>
+  </div>
+  <script src="/js/field.js" defer></script>
+</body>
+</html>
