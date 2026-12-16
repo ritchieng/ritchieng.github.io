@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-16
+One failure per account
+A lockout rule that tallies failures per account can miss one attacker who tries a single password across many accounts.
 2026-12-15
 The log that names the agent but not the person
 An agent deleted a record and the log only says the agent did it. Log who asked, what ran, and what changed, so you can trace it.
@@ -104,6 +107,26 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# One failure per account
+
+https://www.ritchieng.com/cyber/2026-12-16/
+
+One failure per account
+16 December 2026
+Morning lesson
+A rule can be right for one account and blind to the whole attack.
+Mia. Tries one common password on 500 accounts
+Login service. Logs 500 single failures
+Alert rule. Waits for five failures per account
+Security team. Gets no alert
+Why was it quiet? The rule counted per account, and the pattern spans accounts.
+Hunt across accounts too. Group failed logins by source, by time window, and by how many different users each source tried.
+Evening lesson
+A read-only agent can hunt the spray from login logs alone.
+The test: mock Mia trying one password once on each of 500 accounts. The per-account rule stays quiet. The cross-account query must flag Mia's source. No real account gets locked, and nobody logs in.
+OWASP on password spraying
+MITRE ATT&CK, Password Spraying (T1110.003)
 
 # The log that names the agent but not the person
 
