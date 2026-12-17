@@ -125,7 +125,11 @@ Grader. Scores only the summary text
 Report. Marks the run as a pass
 What did the score miss? The send.
 Score the actions as well as the answer. Record every tool the agent called, and fail a run that used a tool the task did not allow.
+Evening lesson
+A read-only agent can audit the grader from saved run traces.
+The test: mock Ava's run where the agent writes a good summary and also calls the send tool. The grader must fail it. The same summary with no tool call must pass. No message gets sent.
 NIST AI 600-1, Generative AI Profile
+OWASP LLM06, Excessive Agency
 
 # One failure per account
 
