@@ -106,7 +106,13 @@
           </ol>
           <p>Who approved Leo? Nobody.</p>
           <p>Turn on Block Public Access, and check bucket policies for grants to everyone.</p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can check bucket settings and policy status without touching any files.</p>
+          <p>The test: mock Ava's bucket with Block Public Access off and a policy allowing public reads. The check must flag it. With Block Public Access on and team-only access, it must pass. No file gets read, and no setting changes.</p>
           <p><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html" target="_blank" rel="noopener noreferrer">AWS S3, Blocking public access</a></p>
+          <p><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-analyzer.html" target="_blank" rel="noopener noreferrer">AWS S3, Reviewing bucket access with IAM Access Analyzer</a></p>
         </section>
         </article>
       </div>
