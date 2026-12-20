@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-21
+The session ID that survived login
+A login can succeed while the session ID from before sign-in stays the same. Here is why that ID has to change.
 2026-12-18
 The bucket that answered anyone
 A storage bucket set up for the team can still serve files to anyone. Here is the public access setting to check.
@@ -113,6 +116,22 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# The session ID that survived login
+
+https://www.ritchieng.com/cyber/2026-12-21/
+
+The session ID that survived login
+21 December 2026
+Morning lesson
+A login can succeed and still keep the session ID from before.
+Leo. Opens the site and gets a session ID
+Ava. Already knows that ID
+Leo. Signs in, and the ID stays the same
+Ava. Uses that ID and is signed in as Leo
+Whose session is it now? Both of theirs.
+This is session fixation. Issue a new session ID at login and at any privilege change, and invalidate the old one.
+OWASP Session Management Cheat Sheet
 
 # The bucket that answered anyone
 
