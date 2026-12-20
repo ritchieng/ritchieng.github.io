@@ -26,6 +26,7 @@ INDEX_INTRO = (
 )
 DATE_FILE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\.md$")
 SECTION_ORDER = ("Morning lesson", "Evening lesson")
+MAX_BODY_CHARS = 4000
 MONTHS = (
     "January",
     "February",
@@ -305,11 +306,17 @@ def long_date(iso: str) -> str:
     return f"{int(day)} {MONTHS[int(month) - 1]} {year}"
 
 
-def load_days() -> list[dict]:
-    if not DAYS.is_dir():
+def check_body_size(name: str, body: str) -> None:
+    if len(body) > MAX_BODY_CHARS:
+        fail(f"{name} body must be at most {MAX_BODY_CHARS} characters (got {len(body)})")
+
+
+def load_days(folder: Path | None = None) -> list[dict]:
+    folder = DAYS if folder is None else folder
+    if not folder.is_dir():
         fail("missing cyber/days/")
     found = []
-    for path in sorted(DAYS.iterdir()):
+    for path in sorted(folder.iterdir()):
         if path.name.startswith("."):
             continue
         match = DATE_FILE.match(path.name)
@@ -330,6 +337,7 @@ def load_days() -> list[dict]:
             fail(f"{path.name} teaser must be 50 to 160 characters (got {len(teaser)})")
         if re.search(r"\bcounts?\b", teaser.lower()):
             fail(f"{path.name} teaser must not contain a count")
+        check_body_size(path.name, body)
         sections = parse_sections(body)
         rendered = []
         prose = [meta["title"], teaser]

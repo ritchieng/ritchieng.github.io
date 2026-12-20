@@ -3,11 +3,16 @@
 
 from __future__ import annotations
 
+import contextlib
 import html
+import io
 import json
+import os
 import re
+import stat
 import struct
 import subprocess
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 import zlib
@@ -642,6 +647,7 @@ class SiteContractTest(unittest.TestCase):
         self.assertLess(assemble.index("build_insights.py"), assemble.index("build_cyber.py"))
         self.assertLess(assemble.index("cp -R about css js"), assemble.index("stamp_styles.py"))
         self.assertLess(local.index("build_insights.py"), local.index("build_cyber.py"))
+        self.assertLess(local.index("set -euo pipefail"), local.index("build_insights.py"))
         for script in ("manage.sh", "test.sh", "scripts/test_local.sh", "scripts/assemble.sh"):
             completed = subprocess.run(["bash", "-n", str(ROOT / script)], check=False, capture_output=True, text=True)
             self.assertEqual(completed.returncode, 0, completed.stderr)
@@ -1090,6 +1096,69 @@ class SiteContractTest(unittest.TestCase):
         css = (ROOT / "css" / "styles.css").read_text(encoding="utf-8")
         self.assertIn('url("/fonts/deck/IBMPlexSans-Regular.woff2")', css)
         self.assertIn('url("/fonts/deck/IBMPlexMono-Regular.woff2")', css)
+
+    def test_cyber_body_is_capped(self):
+        import sys
+
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_cyber import MAX_BODY_CHARS, load_days, parse_front_matter
+
+        self.assertEqual(MAX_BODY_CHARS, 4000)
+        _meta, body = parse_front_matter(ROOT / "cyber" / "days" / "2026-12-09.md")
+        self.assertGreater(len(body), 0)
+        self.assertLessEqual(len(body), MAX_BODY_CHARS)
+        guide = (ROOT / "CYBER.md").read_text(encoding="utf-8")
+        self.assertIn("4000 characters", guide)
+
+        prefix = "## Morning lesson\n\n"
+        teaser = "A valid lesson stays short enough to read in one sitting today."
+        self.assertGreaterEqual(len(teaser), 50)
+        self.assertLessEqual(len(teaser), 160)
+
+        def source(date: str, lesson: str) -> str:
+            return (
+                "---\n"
+                "title: Sized day\n"
+                f"date: {date}\n"
+                f"teaser: {teaser}\n"
+                "---\n"
+                f"{lesson}"
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            exact = prefix + ("x" * (MAX_BODY_CHARS - len(prefix)))
+            self.assertEqual(len(exact), MAX_BODY_CHARS)
+            (folder / "2026-12-09.md").write_text(source("2026-12-09", exact), encoding="utf-8")
+            loaded = load_days(folder)
+            self.assertEqual([day["date"] for day in loaded], ["2026-12-09"])
+
+            over = prefix + ("x" * (MAX_BODY_CHARS - len(prefix) + 1))
+            self.assertEqual(len(over), MAX_BODY_CHARS + 1)
+            (folder / "2026-12-10.md").write_text(source("2026-12-10", over), encoding="utf-8")
+            error = io.StringIO()
+            with contextlib.redirect_stderr(error):
+                with self.assertRaises(SystemExit):
+                    load_days(folder)
+            self.assertIn("4001", error.getvalue())
+            self.assertIn("2026-12-10.md", error.getvalue())
+
+    def test_local_preview_stops_when_the_build_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "python3"
+            stub.write_text("#!/bin/sh\necho forced-build-failure >&2\nexit 1\n", encoding="utf-8")
+            stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
+            completed = subprocess.run(
+                ["bash", str(ROOT / "scripts" / "test_local.sh")],
+                cwd=ROOT,
+                env={**os.environ, "PATH": f"{tmp}{os.pathsep}{os.environ.get('PATH', '')}"},
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertNotIn("Starting local development server", completed.stdout)
+        self.assertNotIn("http.server", completed.stdout + completed.stderr)
 
 
 def pdf_page_text(pdf: Path, index: int) -> str:

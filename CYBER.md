@@ -12,7 +12,7 @@ teaser: One sentence, 50 to 160 characters. It is the page description. Do not p
 ---
 ```
 
-`date` must match the filename. `title` and `teaser` are required. `teaser` is the page description, 50 to 160 characters, with no count.
+`date` must match the filename. `title` and `teaser` are required. `teaser` is the page description, 50 to 160 characters, with no count. The body is at most 4000 characters.
 
 The body is plain markdown with links. Paragraphs, lists, a flow, `inline code`, `**bold**`, `*emphasis*`, and `[label](https://example.com)` links are published. Images are not.
 
@@ -71,4 +71,4 @@ Write like a post on X. Punchy. Someone should be able to retell it after one re
 - Keep the references. Put the spec or RFC on its own line.
 - Periods, commas, and parentheses. No em dashes.
 - No "notably", "landscape", "delve", or "game-changer".
-- The build rejects those words, and a teaser outside 50 to 160 characters. It does not grade tone.
+- The build rejects those words, a teaser outside 50 to 160 characters, and a body over 4000 characters. It does not grade tone.

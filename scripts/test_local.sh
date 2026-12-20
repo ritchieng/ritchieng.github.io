@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # Local Development Server Script
 # Starts a local HTTP server for testing the website
