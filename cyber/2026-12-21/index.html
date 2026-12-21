@@ -106,7 +106,13 @@
           </ol>
           <p>Whose session is it now? Both of theirs.</p>
           <p>This is session fixation. Issue a new session ID at login and at any privilege change, and invalidate the old one.</p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can inspect the login handler and session middleware without touching a live account.</p>
+          <p>The test: mock Leo signing in with a pre-login session ID that Ava already holds. Login must issue a new session ID, the old ID must not stay valid, and no real account gets signed in.</p>
           <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP Session Management Cheat Sheet</a></p>
+          <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#renew-the-session-id-after-any-privilege-level-change" target="_blank" rel="noopener noreferrer">OWASP Session Management Cheat Sheet, Renew the Session ID</a></p>
         </section>
         </article>
       </div>
