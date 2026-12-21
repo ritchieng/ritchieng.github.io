@@ -131,7 +131,11 @@ Leo. Signs in, and the ID stays the same
 Ava. Uses that ID and is signed in as Leo
 Whose session is it now? Both of theirs.
 This is session fixation. Issue a new session ID at login and at any privilege change, and invalidate the old one.
+Evening lesson
+A read-only agent can inspect the login handler and session middleware without touching a live account.
+The test: mock Leo signing in with a pre-login session ID that Ava already holds. Login must issue a new session ID, the old ID must not stay valid, and no real account gets signed in.
 OWASP Session Management Cheat Sheet
+OWASP Session Management Cheat Sheet, Renew the Session ID
 
 # The bucket that answered anyone
 
