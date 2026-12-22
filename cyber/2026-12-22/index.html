@@ -108,6 +108,12 @@
           <p>Check that every state-changing request carries a CSRF token tied to Ava's session, and that the session cookie is set to SameSite.</p>
           <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP Cross-Site Request Forgery Prevention Cheat Sheet</a></p>
         </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can inspect the transfer route for a CSRF token check and the session cookie for SameSite.</p>
+          <p>The test: mock Leo's cross-site transfer carrying Ava's cookie and no valid token. The app must reject it, Ava's balance must not move, and no real request gets sent.</p>
+          <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP Cross-Site Request Forgery Prevention Cheat Sheet</a></p>
+        </section>
         </article>
       </div>
     </div>

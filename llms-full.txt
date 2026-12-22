@@ -135,6 +135,10 @@ Account. Accepts the transfer
 Who asked for the transfer? Leo's page, not Ava.
 Check that every state-changing request carries a CSRF token tied to Ava's session, and that the session cookie is set to SameSite.
 OWASP Cross-Site Request Forgery Prevention Cheat Sheet
+Evening lesson
+A read-only agent can inspect the transfer route for a CSRF token check and the session cookie for SameSite.
+The test: mock Leo's cross-site transfer carrying Ava's cookie and no valid token. The app must reject it, Ava's balance must not move, and no real request gets sent.
+OWASP Cross-Site Request Forgery Prevention Cheat Sheet
 
 # The session ID that survived login
 
