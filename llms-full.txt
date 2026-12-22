@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-22
+A valid cookie on a request she never made
+A request can carry a valid session cookie and still come from a page the user never chose to submit.
 2026-12-21
 The session ID that survived login
 A login can succeed while the session ID from before sign-in stays the same. Here is why that ID has to change.
@@ -116,6 +119,26 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# A valid cookie on a request she never made
+
+https://www.ritchieng.com/cyber/2026-12-22/
+
+A valid cookie on a request she never made
+22 December 2026
+Morning lesson
+A request can carry a valid session and still not be the user's choice.
+Ava. Signs in to her account
+Leo. Sends her a page that submits a transfer
+Browser. Attaches Ava's session cookie
+Account. Accepts the transfer
+Who asked for the transfer? Leo's page, not Ava.
+Check that every state-changing request carries a CSRF token tied to Ava's session, and that the session cookie is set to SameSite.
+OWASP Cross-Site Request Forgery Prevention Cheat Sheet
+Evening lesson
+A read-only agent can inspect the transfer route for a CSRF token check and the session cookie for SameSite.
+The test: mock Leo's cross-site transfer carrying Ava's cookie and no valid token. The app must reject it, Ava's balance must not move, and no real request gets sent.
+OWASP Cross-Site Request Forgery Prevention Cheat Sheet
 
 # The session ID that survived login
 
