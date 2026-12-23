@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A valid session reading someone else&#x27;s record | Ritchie Ng</title>
+  <meta name="description" content="An API can verify who you are and still hand back another person&#x27;s record if it never checks who owns that ID.">
+  <meta name="author" content="Ritchie Ng">
+  <meta name="theme-color" content="#101216">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="A valid session reading someone else&#x27;s record | Ritchie Ng">
+  <meta name="twitter:description" content="An API can verify who you are and still hand back another person&#x27;s record if it never checks who owns that ID.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="tdm-reservation" content="0">
+  <meta property="og:site_name" content="Ritchie Ng">
+  <meta property="og:locale" content="en_US">
+  <link rel="me" href="https://github.com/ritchieng">
+  <link rel="me" href="https://www.linkedin.com/in/ritchieng">
+  <link rel="me" href="https://scholar.google.com/citations?user=-EJMOpYAAAAJ&amp;hl=en">
+  <link rel="describedby" href="/llms.txt" type="text/markdown">
+  <link rel="alternate" href="/llms-full.txt" type="text/markdown" title="Complete site text">
+  <meta property="og:title" content="A valid session reading someone else&#x27;s record | Ritchie Ng">
+  <meta property="og:description" content="An API can verify who you are and still hand back another person&#x27;s record if it never checks who owns that ID.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.ritchieng.com/cyber/2026-12-23/">
+  <link rel="canonical" href="https://www.ritchieng.com/cyber/2026-12-23/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fira-code-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://www.ritchieng.com/cyber/2026-12-23/#post",
+      "headline": "A valid session reading someone else's record",
+      "description": "An API can verify who you are and still hand back another person's record if it never checks who owns that ID.",
+      "datePublished": "2026-12-23",
+      "inLanguage": "en",
+      "url": "https://www.ritchieng.com/cyber/2026-12-23/",
+      "mainEntityOfPage": "https://www.ritchieng.com/cyber/2026-12-23/",
+      "author": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "publisher": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "isPartOf": {
+        "@id": "https://www.ritchieng.com/#website"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+  <canvas class="field" width="1" height="1" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="container">
+    <nav class="menu" aria-label="Pages">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~</span>$ ls
+      </div>
+      <div class="output-text">
+        <a href="/">/home</a>
+        <a href="/about/">/about</a>
+        <a href="/insights/">/insights</a>
+        <a href="/cyber/">/cyber</a>
+      </div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+    <div class="bash-block">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ cat 2026-12-23.md
+      </div>
+      <div class="bash-output output-text">
+        <article class="cyber-sheet">
+          <h1>A valid session reading someone else's record</h1>
+          <p class="cyber-kicker"><time datetime="2026-12-23">23 December 2026</time></p>
+        <section>
+          <h2>Morning lesson</h2>
+          <p>A valid session can still read the wrong person's record.</p>
+          <ol class="cyber-flow">
+            <li>
+              <span class="cyber-flow-who">Ava</span>
+              <span class="cyber-flow-what">Signs in and opens her invoice</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">Leo</span>
+              <span class="cyber-flow-what">Sends Ava's invoice ID with his session</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">API</span>
+              <span class="cyber-flow-what">Verifies Leo's session, skips the owner check</span>
+            </li>
+            <li class="is-stop">
+              <span class="cyber-flow-who">API</span>
+              <span class="cyber-flow-what">Returns Ava's invoice to Leo</span>
+            </li>
+          </ol>
+          <p>Who owns the invoice? Ava, not Leo.</p>
+          <p>This is broken object level authorisation. Login proves who is calling. Every handler that takes a client record ID must check whether that user may access that record.</p>
+          <p><a href="https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/" target="_blank" rel="noopener noreferrer">OWASP API1:2023 Broken Object Level Authorization</a></p>
+        </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can inspect the invoice handler and its data query for an owner check tied to the signed-in user.</p>
+          <p>The test: mock Leo requesting Ava's invoice ID with his valid session. The API must return a denial, Ava's invoice data must never leave the handler, and no live account gets touched.</p>
+          <p><a href="https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/" target="_blank" rel="noopener noreferrer">OWASP API1:2023 Broken Object Level Authorization</a></p>
+        </section>
+        </article>
+      </div>
+    </div>
+    <div class="bash-line">
+      <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ <span class="cursor" aria-hidden="true">|</span>
+    </div>
+    </main>
+  </div>
+  <script src="/js/field.js" defer></script>
+</body>
+</html>

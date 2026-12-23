@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-23
+A valid session reading someone else's record
+An API can verify who you are and still hand back another person's record if it never checks who owns that ID.
 2026-12-22
 A valid cookie on a request she never made
 A request can carry a valid session cookie and still come from a page the user never chose to submit.
@@ -119,6 +122,26 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# A valid session reading someone else's record
+
+https://www.ritchieng.com/cyber/2026-12-23/
+
+A valid session reading someone else's record
+23 December 2026
+Morning lesson
+A valid session can still read the wrong person's record.
+Ava. Signs in and opens her invoice
+Leo. Sends Ava's invoice ID with his session
+API. Verifies Leo's session, skips the owner check
+API. Returns Ava's invoice to Leo
+Who owns the invoice? Ava, not Leo.
+This is broken object level authorisation. Login proves who is calling. Every handler that takes a client record ID must check whether that user may access that record.
+OWASP API1:2023 Broken Object Level Authorization
+Evening lesson
+A read-only agent can inspect the invoice handler and its data query for an owner check tied to the signed-in user.
+The test: mock Leo requesting Ava's invoice ID with his valid session. The API must return a denial, Ava's invoice data must never leave the handler, and no live account gets touched.
+OWASP API1:2023 Broken Object Level Authorization
 
 # A valid cookie on a request she never made
 
