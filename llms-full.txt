@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-24
+A hidden field the API still saved
+A profile form can show only a name and still let a request overwrite a role when the API saves every field it receives.
 2026-12-23
 A valid session reading someone else's record
 An API can verify who you are and still hand back another person's record if it never checks who owns that ID.
@@ -122,6 +125,22 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# A hidden field the API still saved
+
+https://www.ritchieng.com/cyber/2026-12-24/
+
+A hidden field the API still saved
+24 December 2026
+Morning lesson
+The form only shows a name, yet the API still accepts a role.
+Leo. Opens his profile, showing only his name
+Leo. Adds a role field to the save request
+API. Copies every sent field onto his record
+Account. Promotes Leo to admin
+Who picks the fields that save? The server, not the request.
+This is mass assignment. Hiding a field never blocks it at the API. Update records through an explicit allowlist of editable fields, and ignore or reject the rest.
+OWASP API3:2023 Broken Object Property Level Authorization
 
 # A valid session reading someone else's record
 
