@@ -138,6 +138,10 @@ API. Returns Ava's invoice to Leo
 Who owns the invoice? Ava, not Leo.
 This is broken object level authorisation. Login proves who is calling. Every handler that takes a client record ID must check whether that user may access that record.
 OWASP API1:2023 Broken Object Level Authorization
+Evening lesson
+A read-only agent can inspect the invoice handler and its data query for an owner check tied to the signed-in user.
+The test: mock Leo requesting Ava's invoice ID with his valid session. The API must return a denial, Ava's invoice data must never leave the handler, and no live account gets touched.
+OWASP API1:2023 Broken Object Level Authorization
 
 # A valid cookie on a request she never made
 
