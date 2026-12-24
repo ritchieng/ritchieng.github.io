@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A hidden field the API still saved | Ritchie Ng</title>
+  <meta name="description" content="A profile form can show only a name and still let a request overwrite a role when the API saves every field it receives.">
+  <meta name="author" content="Ritchie Ng">
+  <meta name="theme-color" content="#101216">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="A hidden field the API still saved | Ritchie Ng">
+  <meta name="twitter:description" content="A profile form can show only a name and still let a request overwrite a role when the API saves every field it receives.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="tdm-reservation" content="0">
+  <meta property="og:site_name" content="Ritchie Ng">
+  <meta property="og:locale" content="en_US">
+  <link rel="me" href="https://github.com/ritchieng">
+  <link rel="me" href="https://www.linkedin.com/in/ritchieng">
+  <link rel="me" href="https://scholar.google.com/citations?user=-EJMOpYAAAAJ&amp;hl=en">
+  <link rel="describedby" href="/llms.txt" type="text/markdown">
+  <link rel="alternate" href="/llms-full.txt" type="text/markdown" title="Complete site text">
+  <meta property="og:title" content="A hidden field the API still saved | Ritchie Ng">
+  <meta property="og:description" content="A profile form can show only a name and still let a request overwrite a role when the API saves every field it receives.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.ritchieng.com/cyber/2026-12-24/">
+  <link rel="canonical" href="https://www.ritchieng.com/cyber/2026-12-24/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/fira-code-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/deck/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "https://www.ritchieng.com/cyber/2026-12-24/#post",
+      "headline": "A hidden field the API still saved",
+      "description": "A profile form can show only a name and still let a request overwrite a role when the API saves every field it receives.",
+      "datePublished": "2026-12-24",
+      "inLanguage": "en",
+      "url": "https://www.ritchieng.com/cyber/2026-12-24/",
+      "mainEntityOfPage": "https://www.ritchieng.com/cyber/2026-12-24/",
+      "author": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "publisher": {
+        "@id": "https://www.ritchieng.com/#ritchie"
+      },
+      "isPartOf": {
+        "@id": "https://www.ritchieng.com/#website"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+  <canvas class="field" width="1" height="1" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="container">
+    <nav class="menu" aria-label="Pages">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~</span>$ ls
+      </div>
+      <div class="output-text">
+        <a href="/">/home</a>
+        <a href="/about/">/about</a>
+        <a href="/insights/">/insights</a>
+        <a href="/cyber/">/cyber</a>
+      </div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+    <div class="bash-block">
+      <div class="bash-line">
+        <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ cat 2026-12-24.md
+      </div>
+      <div class="bash-output output-text">
+        <article class="cyber-sheet">
+          <h1>A hidden field the API still saved</h1>
+          <p class="cyber-kicker"><time datetime="2026-12-24">24 December 2026</time></p>
+        <section>
+          <h2>Morning lesson</h2>
+          <p>The form only shows a name, yet the API still accepts a role.</p>
+          <ol class="cyber-flow">
+            <li>
+              <span class="cyber-flow-who">Leo</span>
+              <span class="cyber-flow-what">Opens his profile, showing only his name</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">Leo</span>
+              <span class="cyber-flow-what">Adds a role field to the save request</span>
+            </li>
+            <li>
+              <span class="cyber-flow-who">API</span>
+              <span class="cyber-flow-what">Copies every sent field onto his record</span>
+            </li>
+            <li class="is-stop">
+              <span class="cyber-flow-who">Account</span>
+              <span class="cyber-flow-what">Promotes Leo to admin</span>
+            </li>
+          </ol>
+          <p>Who picks the fields that save? The server, not the request.</p>
+          <p>This is mass assignment. Hiding a field never blocks it at the API. Update records through an explicit allowlist of editable fields, and ignore or reject the rest.</p>
+          <p><a href="https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/" target="_blank" rel="noopener noreferrer">OWASP API3:2023 Broken Object Property Level Authorization</a></p>
+        </section>
+        </article>
+      </div>
+    </div>
+    <div class="bash-line">
+      <span class="prompt">ritchie@ai</span>:<span class="command">~/cyber</span>$ <span class="cursor" aria-hidden="true">|</span>
+    </div>
+    </main>
+  </div>
+  <script src="/js/field.js" defer></script>
+</body>
+</html>
