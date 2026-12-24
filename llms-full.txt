@@ -86,6 +86,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-25
+A hidden admin button with an open route
+Removing an admin button from the screen does not lock the route behind it if the server skips the role check.
 2026-12-24
 A hidden field the API still saved
 A profile form can show only a name and still let a request overwrite a role when the API saves every field it receives.
@@ -125,6 +128,22 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# A hidden admin button with an open route
+
+https://www.ritchieng.com/cyber/2026-12-25/
+
+A hidden admin button with an open route
+25 December 2026
+Morning lesson
+Hiding the admin button only hides it from the screen.
+Ava. Signs in as a standard user
+Ava. Calls the admin export route directly
+API. Checks Ava's session, skips the role check
+API. Runs the admin export
+Who allows the export? The server, not the menu.
+This is broken function level authorisation. Login proves who is calling. Every privileged route must deny by default and check the caller's role before it runs.
+OWASP API5:2023 Broken Function Level Authorization
 
 # A hidden field the API still saved
 
