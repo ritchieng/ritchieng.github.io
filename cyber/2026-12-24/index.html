@@ -108,6 +108,12 @@
           <p>This is mass assignment. Hiding a field never blocks it at the API. Update records through an explicit allowlist of editable fields, and ignore or reject the rest.</p>
           <p><a href="https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/" target="_blank" rel="noopener noreferrer">OWASP API3:2023 Broken Object Property Level Authorization</a></p>
         </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can inspect the profile update handler and model binding to verify that only allowlisted fields can be written.</p>
+          <p>The test: mock Leo sending a valid name change with an extra admin role field. The API must ignore or reject the role, Leo's account must stay a standard user, and no live record gets changed.</p>
+          <p><a href="https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/" target="_blank" rel="noopener noreferrer">OWASP API3:2023 Broken Object Property Level Authorization</a></p>
+        </section>
         </article>
       </div>
     </div>
