@@ -108,6 +108,12 @@
           <p>This is broken function level authorisation. Login proves who is calling. Every privileged route must deny by default and check the caller's role before it runs.</p>
           <p><a href="https://api-security.owasp.org/editions/2023/en/0xa5-broken-function-level-authorization/" target="_blank" rel="noopener noreferrer">OWASP API5:2023 Broken Function Level Authorization</a></p>
         </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can inspect the route table and admin export handler to verify an explicit role guard runs before the export logic.</p>
+          <p>The test: mock Ava calling the admin export route with her valid standard-user session. The API must return a denial, the export must not run, and no live data gets touched.</p>
+          <p><a href="https://api-security.owasp.org/editions/2023/en/0xa5-broken-function-level-authorization/" target="_blank" rel="noopener noreferrer">OWASP API5:2023 Broken Function Level Authorization</a></p>
+        </section>
         </article>
       </div>
     </div>

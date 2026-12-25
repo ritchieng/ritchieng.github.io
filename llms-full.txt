@@ -144,6 +144,10 @@ API. Runs the admin export
 Who allows the export? The server, not the menu.
 This is broken function level authorisation. Login proves who is calling. Every privileged route must deny by default and check the caller's role before it runs.
 OWASP API5:2023 Broken Function Level Authorization
+Evening lesson
+A read-only agent can inspect the route table and admin export handler to verify an explicit role guard runs before the export logic.
+The test: mock Ava calling the admin export route with her valid standard-user session. The API must return a denial, the export must not run, and no live data gets touched.
+OWASP API5:2023 Broken Function Level Authorization
 
 # A hidden field the API still saved
 
