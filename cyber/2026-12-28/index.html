@@ -108,6 +108,12 @@
           <p>This is path traversal. String joining assumes a filename stays inside its base folder. Resolve the real path first (including symlinks) and confirm it stays inside that base directory before reading.</p>
           <p><a href="https://cwe.mitre.org/data/definitions/22.html" target="_blank" rel="noopener noreferrer">CWE-22 Improper Limitation of a Pathname to a Restricted Directory</a></p>
         </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can read the download handler and confirm it resolves the real path, symlinks included, before checking it sits inside the invoices folder.</p>
+          <p>The test: mock Leo requesting a filename that climbs out of the invoices folder. The API must refuse it, and no file outside that folder gets opened.</p>
+          <p><a href="https://cwe.mitre.org/data/definitions/22.html" target="_blank" rel="noopener noreferrer">CWE-22 Improper Limitation of a Pathname to a Restricted Directory</a></p>
+        </section>
         </article>
       </div>
     </div>
