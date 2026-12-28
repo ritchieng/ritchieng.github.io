@@ -100,6 +100,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-29
+A photo upload that keeps the request's name
+A profile photo upload can keep the filename and type from the request unless the server checks the content and chooses where it is stored.
 2026-12-28
 A filename that walks out of its folder
 Joining a user filename onto a folder path lets a request step outside that folder unless the server verifies the resolved path.
@@ -145,6 +148,22 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# A photo upload that keeps the request's name
+
+https://www.ritchieng.com/cyber/2026-12-29/
+
+A photo upload that keeps the request's name
+29 December 2026
+Morning lesson
+A photo upload can still keep the name the request chose.
+Ava. Uploads a profile photo
+Ava. Sends a script filename
+Server. Saves it under that name
+Site. Serves the stored file back
+Who decides the stored file? The server, not the upload.
+This is unrestricted file upload. Check the content, choose the stored name, and keep uploads where they cannot run.
+OWASP File Upload Cheat Sheet
 
 # A filename that walks out of its folder
 
