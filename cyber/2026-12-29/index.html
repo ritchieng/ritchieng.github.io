@@ -108,6 +108,12 @@
           <p>This is unrestricted file upload. Check the content, choose the stored name, and keep uploads where they cannot run.</p>
           <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP File Upload Cheat Sheet</a></p>
         </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can read the upload handler and confirm the server picks the stored name, checks the content, and saves uploads where nothing runs.</p>
+          <p>The test: mock Ava uploading a profile photo with a script filename. The server must refuse it or store it under its own name, and the served file must never run.</p>
+          <p><a href="https://cwe.mitre.org/data/definitions/434.html" target="_blank" rel="noopener noreferrer">CWE-434 Unrestricted Upload of File with Dangerous Type</a></p>
+        </section>
         </article>
       </div>
     </div>
