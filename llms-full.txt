@@ -164,6 +164,10 @@ Site. Serves the stored file back
 Who decides the stored file? The server, not the upload.
 This is unrestricted file upload. Check the content, choose the stored name, and keep uploads where they cannot run.
 OWASP File Upload Cheat Sheet
+Evening lesson
+A read-only agent can read the upload handler and confirm the server picks the stored name, checks the content, and saves uploads where nothing runs.
+The test: mock Ava uploading a profile photo with a script filename. The server must refuse it or store it under its own name, and the served file must never run.
+CWE-434 Unrestricted Upload of File with Dangerous Type
 
 # A filename that walks out of its folder
 
