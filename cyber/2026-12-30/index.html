@@ -108,6 +108,12 @@
           <p>This is SQL injection. The database cannot tell Leo's term from the query around it. Bind the term as a parameter, and keep the database account to the rights that search needs.</p>
           <p><a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP SQL Injection Prevention Cheat Sheet</a></p>
         </section>
+        <section>
+          <h2>Evening lesson</h2>
+          <p>A read-only agent can read the search handler and confirm Leo's term is bound as a parameter, never joined into the SQL text.</p>
+          <p>The test: mock Leo searching with a quote and SQL words in his term. The query text must stay fixed, and no invoice outside Leo's account may come back.</p>
+          <p><a href="https://cwe.mitre.org/data/definitions/89.html" target="_blank" rel="noopener noreferrer">CWE-89 SQL Injection</a></p>
+        </section>
         </article>
       </div>
     </div>
