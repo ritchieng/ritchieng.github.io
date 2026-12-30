@@ -100,6 +100,9 @@ https://www.ritchieng.com/cyber/
 
 Cyber
 Daily notes on how defenders spot security failures, and what an AI agent can actually verify.
+2026-12-30
+A search term that becomes part of the query
+A search box can join what someone typed into the SQL text, so the database runs it as part of the query unless the term is bound as a parameter.
 2026-12-29
 A photo upload that keeps the request's name
 A profile photo upload can keep the filename and type from the request unless the server checks the content and chooses where it is stored.
@@ -148,6 +151,26 @@ A link preview feature can make your server reach places the user never could. H
 2026-12-09
 Valid OAuth response. Wrong user.
 If Ava's callback lands in Leo's session, save nothing and start over.
+
+# A search term that becomes part of the query
+
+https://www.ritchieng.com/cyber/2026-12-30/
+
+A search term that becomes part of the query
+30 December 2026
+Morning lesson
+A search term can still become part of the query.
+Leo. Types a term in the invoice search
+App. Joins that term into the SQL text
+Database. Runs the combined statement
+Database. Returns invoices Leo should not see
+Who decides the query? The app, not the search.
+This is SQL injection. The database cannot tell Leo's term from the query around it. Bind the term as a parameter, and keep the database account to the rights that search needs.
+OWASP SQL Injection Prevention Cheat Sheet
+Evening lesson
+A read-only agent can read the search handler and confirm Leo's term is bound as a parameter, never joined into the SQL text.
+The test: mock Leo searching with a quote and SQL words in his term. The query text must stay fixed, and no invoice outside Leo's account may come back.
+CWE-89 SQL Injection
 
 # A photo upload that keeps the request's name
 
